@@ -1,35 +1,21 @@
 # Cashflowy
 
-Cashflowy adalah proyek aplikasi keuangan pribadi untuk mencatat pemasukan,
-pengeluaran, transfer antar-wallet, anggaran, dan tujuan tabungan.
+Aplikasi keuangan pribadi dengan tampilan mobile: catat pemasukan, pengeluaran,
+transfer antar-wallet, anggaran, dan tujuan tabungan.
 
-## Struktur proyek
+## Struktur
 
 ```text
 Cashflowy/
-├── applications/     # Kode aplikasi dan konfigurasi pengembangan
-├── documentations/   # Dokumentasi teknis, status, dan arah pengembangan
-├── designs/          # Mockup, aset gambar, logo, dan referensi brand
+├── applications/     # Aplikasi React + Vite dan konfigurasi Firebase
+├── documentations/   # Panduan teknis, Firebase, dan pemetaan layar
+├── designs/          # Mockup asli, aset, dan logo brand
 └── README.md
 ```
 
-- [Applications](applications/README.md): teknologi yang tersedia dan cara menjalankan aplikasi.
-- [Documentations](documentations/README.md): status implementasi dan arah aplikasi mobile.
-- [Designs](designs/README.md): inventaris mockup, ilustrasi, dan brand.
+## Menjalankan
 
-## Status
-
-Kode saat ini menggunakan React, Vite, Redux, Tailwind CSS/DaisyUI, dan Firebase.
-Implementasi masih berupa prototipe dengan daftar, tambah, dan hapus pemasukan.
-Halaman pengeluaran serta autentikasi belum lengkap.
-
-Arah mobile yang dibahas adalah Flutter + Dart dengan Firebase Auth dan Cloud
-Firestore. Implementasi Flutter belum tersedia. Mockup menggambarkan cakupan
-produk yang lebih luas daripada fitur yang sudah diimplementasikan.
-
-## Menjalankan aplikasi saat ini
-
-Memerlukan Node.js dan npm yang kompatibel dengan Vite 6.
+Gunakan Node.js 22.12+ atau 24 LTS dan npm.
 
 ```sh
 cd applications
@@ -37,5 +23,30 @@ npm ci
 npm run dev
 ```
 
-Perintah npm dijalankan dari `applications/`. Detail konfigurasi dan perintah
-lain tersedia di [README aplikasi](applications/README.md).
+Buka alamat lokal yang dicetak Vite. Tanpa konfigurasi Firebase, halaman dapat
+dijelajahi dengan keadaan kosong yang sebenarnya. Login dan penyimpanan
+dinonaktifkan; aplikasi tidak menggunakan akun atau data contoh secara diam-diam.
+
+Untuk mengaktifkan akun dan data, salin `applications/.env.example` ke
+`applications/.env.local` dan ikuti [panduan Firebase](documentations/firebase.md).
+
+## Stack dan tampilan
+
+React, React Router DOM, Redux Toolkit, TanStack Query, Tailwind CSS v4,
+shadcn/ui, React Hook Form, Zod, Motion, dan Firebase Auth/Firestore.
+Grafik memakai Recharts; logo serta ilustrasi menggunakan materi di `designs/`.
+
+`MobileShell.jsx` membungkus halaman: berada di tengah desktop dengan shadow,
+sudut membulat, serta background krem. Pada layar ponsel shell memenuhi viewport
+dan navigasi bawah tetap berada di dalam shell.
+
+## Dokumentasi
+
+- [Aplikasi dan perintah pemeriksaan](applications/README.md)
+- [Arsitektur dan pembagian tanggung jawab](documentations/architecture.md)
+- [Pemetaan mockup ke rute](documentations/screen-map.md)
+- [Konfigurasi Firebase dan emulator](documentations/firebase.md)
+- [Inventaris desain](designs/README.md)
+
+Implementasi saat ini adalah aplikasi web React dengan tampilan mobile.
+`designs/` mempertahankan 45 file mockup asli, termasuk versi alternatif.

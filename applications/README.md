@@ -1,47 +1,65 @@
 # Applications
 
-Folder ini menyimpan kode aplikasi secara langsung.
-
-## Isi
-
-| Lokasi | Keterangan |
-| --- | --- |
-| `src/` | Halaman, komponen, routing, Redux, dan konfigurasi Firebase |
-| `public/` | Aset statis aplikasi yang sudah ada |
-| `package.json` dan `package-lock.json` | Dependensi dan perintah npm |
-| `vite.config.js` | Konfigurasi Vite |
-| `tailwind.config.js` dan `postcss.config.js` | Konfigurasi styling |
-| `eslint.config.js` | Aturan linting |
-| `.env` | Konfigurasi environment aplikasi yang dipindahkan dari root |
-
-## Teknologi dan status
-
-Kode yang tersedia menggunakan React 18, Vite 6, React Router 7, Redux Toolkit,
-Tailwind CSS 3, DaisyUI 4, dan Firebase. Sudah ada implementasi daftar, tambah,
-dan hapus pemasukan melalui Firestore. Pengeluaran serta autentikasi belum
-lengkap. Versi Flutter + Dart belum diimplementasikan.
+Kode aplikasi berada langsung di folder ini.
 
 ## Pengembangan
 
-Jalankan dari root repositori:
+Gunakan Node.js 22.12+ atau 24 LTS dengan npm.
 
 ```sh
-cd applications
 npm ci
 npm run dev
-```
-
-Perintah lain, dari folder ini:
-
-```sh
 npm run build
 npm run preview
 npm run lint
+npm test
 ```
 
-Konfigurasi Firebase saat ini berada di `src/config/firebase.jsx`; periksa
-konfigurasi proyek sebelum menghubungkan aplikasi ke layanan Firebase.
-Kode menggunakan koleksi Firestore bernama `incomes`.
+Jalankan perintah tersebut dari `applications/`. `dist/` merupakan hasil
+build produksi. Hosting SPA perlu meneruskan rute yang tidak berupa file ke
+`index.html` agar tautan langsung dan reload halaman dapat digunakan.
 
-Referensi tampilan berada di [designs](../designs/README.md), sedangkan status
-dan arah pengembangan dijelaskan di [documentations](../documentations/README.md).
+## Struktur sumber
+
+| Folder                      | Tanggung jawab                                                                 |
+| --------------------------- | ------------------------------------------------------------------------------ |
+| `src/layouts/`              | MobileShell dan pembungkus navigasi                                            |
+| `src/pages/`                | Akun, onboarding, dashboard, transaksi, wallet, laporan, budget, goals, profil |
+| `src/components/ui/`        | Komponen shadcn/ui yang ditambahkan melalui CLI                                |
+| `src/components/providers/` | Provider akun                                                                  |
+| `src/components/shared.jsx` | Header, empty state, pemilih bulan, dan daftar transaksi                       |
+| `src/routes/`               | Rute dan lazy loading halaman                                                  |
+| `src/store/`                | Redux Toolkit untuk state UI                                                   |
+| `src/hooks/`                | Hook akun dan TanStack Query                                                   |
+| `src/services/`             | Operasi akun dan akses data                                                    |
+| `src/services/firestore/`   | Service transaksi, wallet, budget, goals, dan profil                           |
+| `src/lib/firebase/`         | Inisialisasi Firebase Auth/Firestore dan emulator                              |
+| `src/helpers/`              | Format rupiah, tanggal, perhitungan dan filter                                 |
+| `src/constants/`            | Kategori, validasi Zod, dan pemetaan aset                                      |
+| `src/styles/`               | Tailwind v4, warna brand, dan responsive shell                                 |
+| `src/assets/`               | Aset WebP yang dioptimalkan dari desain asli                                   |
+| `firebase/`                 | Security rules dan indeks Firestore                                            |
+| `tests/`                    | Pengujian rules menggunakan emulator                                           |
+
+## Firebase
+
+Salin `.env.example` ke `.env.local`, isi konfigurasi proyek milik Anda,
+lalu restart Vite. File environment lokal diabaikan Git. Konfigurasi hardcoded
+dan nama variabel template lama sudah tidak digunakan.
+
+Penyimpanan hanya aktif setelah konfigurasi lengkap dan pengguna masuk.
+Data tersimpan per pengguna di `users/{uid}/...`. Firestore memakai cache
+persisten browser; sinkronisasi tetap bergantung pada koneksi. Operasi tulis
+belum melaporkan keberhasilan server selama masih menunggu sinkronisasi.
+
+Panduan lengkap dan perintah pengujian emulator ada di
+[documentations/firebase.md](../documentations/firebase.md).
+
+## Pemeriksaan
+
+`npm test` menjalankan tes UI dan logika dalam jsdom, tanpa menghubungi
+Firebase produksi. Untuk pengujian otorisasi, jalankan `npm run test:rules`;
+perintah ini membutuhkan Java 21+ dan mengunduh emulator resmi saat pertama kali.
+
+Halaman formulir menggunakan React Hook Form + Zod. Redux menyimpan state UI;
+TanStack Query menangani cache dan invalidasi data setelah perubahan berhasil.
