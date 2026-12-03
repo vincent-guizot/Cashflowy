@@ -1,9 +1,27 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
-import { config } from "dotenv";
-config();
+import tailwindcss from "@tailwindcss/vite";
+import { fileURLToPath, URL } from "node:url";
 
-// https://vite.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), tailwindcss()],
+  resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (!id.includes("node_modules")) return;
+          if (id.includes("@firebase/firestore")) return "firebase-firestore";
+          if (id.includes("@firebase/auth")) return "firebase-auth";
+          if (id.includes("recharts") || id.includes("/d3-")) return "charts";
+          if (id.includes("motion")) return "motion";
+        },
+      },
+    },
+  },
+  test: {
+    environment: "jsdom",
+    setupFiles: "./src/test/setup.js",
+    exclude: ["node_modules/**", "tests/firestore.rules.test.js"],
+  },
 });
