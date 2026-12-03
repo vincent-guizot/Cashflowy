@@ -1,0 +1,132 @@
+import "@testing-library/jest-dom/vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter, Routes, Route } from "react-router-dom";
+import { LoginPage, SetupPage } from "./AuthPages";
+
+const auth = vi.hoisted(() => ({
+  ready: false,
+  signIn: vi.fn(),
+  signInWithProvider: vi.fn(),
+}));
+vi.mock("@/hooks/useAuth", () => ({
+  useAuth: () => ({ ...auth, user: null, loading: false }),
+}));
+const finance = vi.hoisted(() => ({
+  wallets: [],
+  canWrite: false,
+  saveRecord: vi.fn(),
+}));
+vi.mock("@/hooks/useFinance", () => ({ useFinance: () => finance }));
+vi.mock("@/components/shared", () => ({ Brand: () => <span>Cashflowy</span> }));
+vi.mock("@/constants/assets", () => ({
+  ASSETS: { auth: "/illustration.png" },
+}));
+
+function renderLogin() {
+  return render(
+    <MemoryRouter>
+      <LoginPage />
+    </MemoryRouter>,
+  );
+}
+
+beforeEach(() => {
+  auth.ready = false;
+  finance.wallets = [];
+  finance.canWrite = false;
+  finance.saveRecord.mockReset();
+  auth.signIn.mockReset();
+});
+afterEach(cleanup);
+
+describe("LoginPage", () => {
+  it("keeps browsing available while account actions are disabled without Firebase", async () => {
+    const user = userEvent.setup();
+    renderLogin();
+    expect(screen.getByRole("button", { name: /^Masuk$/ })).toBeDisabled();
+    expect(
+      screen.getByRole("link", { name: "menjelajahi aplikasi" }),
+    ).toHaveAttribute("href", "/");
+    await user.click(screen.getByRole("button", { name: /^Masuk$/ }));
+    expect(auth.signIn).not.toHaveBeenCalled();
+  });
+
+  it("validates account inputs before calling Firebase", async () => {
+    auth.ready = true;
+    const user = userEvent.setup();
+    renderLogin();
+    await user.type(screen.getByLabelText("Email"), "bukan-email");
+    await user.click(screen.getByRole("button", { name: /^Masuk$/ }));
+    expect(
+      await screen.findByText("Masukkan alamat email yang valid."),
+    ).toBeVisible();
+    expect(screen.getByText("Masukkan password Anda.")).toBeVisible();
+    expect(auth.signIn).not.toHaveBeenCalled();
+  });
+
+  it("shows a failed sign-in without navigating or reporting success", async () => {
+    auth.ready = true;
+    auth.signIn.mockRejectedValue(
+      new Error("Email atau password belum sesuai."),
+    );
+    const user = userEvent.setup();
+    renderLogin();
+    await user.type(screen.getByLabelText("Email"), "teman@example.com");
+    await user.type(screen.getByLabelText("Password"), "password123");
+    await user.click(screen.getByRole("button", { name: /^Masuk$/ }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Email atau password belum sesuai.",
+    );
+    expect(auth.signIn).toHaveBeenCalledExactlyOnceWith(
+      "teman@example.com",
+      "password123",
+    );
+    expect(
+      screen.getByRole("heading", { name: "Masuk ke Akunmu" }),
+    ).toBeVisible();
+  });
+});
+
+describe("SetupPage", () => {
+  it("keeps a partially saved wallet setup visible and retries with stable IDs", async () => {
+    finance.canWrite = true;
+    finance.saveRecord
+      .mockImplementationOnce(async (_collection, record) => {
+        finance.wallets = [record];
+        return record.id;
+      })
+      .mockRejectedValueOnce(
+        new Error("Koneksi terputus saat menyimpan wallet kedua."),
+      )
+      .mockImplementation(async (_collection, record) => record.id);
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={["/setup"]}>
+        <Routes>
+          <Route path="/setup" element={<SetupPage />} />
+          <Route path="/" element={<h1>Dashboard tersimpan</h1>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    await user.click(screen.getByRole("button", { name: "Tambah Wallet" }));
+    await user.type(screen.getAllByLabelText("Nama wallet")[1], "BCA");
+    await user.click(screen.getByRole("button", { name: "Simpan & Mulai" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("wallet kedua");
+    expect(screen.getAllByLabelText("Nama wallet")).toHaveLength(2);
+    expect(
+      screen.getByRole("button", { name: "Simpan & Mulai" }),
+    ).toBeEnabled();
+    await user.click(screen.getByRole("button", { name: "Simpan & Mulai" }));
+    expect(
+      await screen.findByRole("heading", { name: "Dashboard tersimpan" }),
+    ).toBeInTheDocument();
+    expect(finance.saveRecord.mock.calls.map((call) => call[1].id)).toEqual([
+      "setup-wallet-0",
+      "setup-wallet-1",
+      "setup-wallet-0",
+      "setup-wallet-1",
+    ]);
+  });
+});
