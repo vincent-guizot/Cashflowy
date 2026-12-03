@@ -1,16 +1,10 @@
-import "./App.css";
-import { Provider } from "react-redux";
-import { RouterProvider } from "react-router-dom";
-import router from "./router";
-
-function App() {
+import { Toaster } from "sonner";
+import { AppRoutes } from "@/routes";
+export default function App() {
   return (
     <>
-      {/* <Provider> */}
-      <RouterProvider router={router}></RouterProvider>
-      {/* </Provider> */}
+      <AppRoutes />
+      <Toaster position="top-center" richColors closeButton />
     </>
   );
 }
-
-export default App;
