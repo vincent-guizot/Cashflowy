@@ -5,10 +5,10 @@ di [mockups](../mockups/README.md), dan aset terpisah berada di [assets](../asse
 
 ## Isi yang tersedia
 
-- [01_Brand](01_Brand/): logo `cashflowy-approved-wordmark.png`.
-- [02_Screens](02_Screens/): 8 mockup, yaitu splash, tiga onboarding, login,
+- [brand](brand/): logo `cashflowy-approved-wordmark.png`.
+- [screens](screens/): 8 mockup, yaitu splash, tiga onboarding, login,
   register, lupa password, dan setup awal.
-- [03_Illustration_Assets](03_Illustration_Assets/): satu lembar ilustrasi gabungan.
+- [illustration-assets](illustration-assets/): satu lembar ilustrasi gabungan.
 - [original-color-palette-reference.webp](original-color-palette-reference.webp): referensi palet warna.
 - [manifest.csv](manifest.csv): inventaris historis paket awal, termasuk entri
   yang filenya tidak tersedia pada salinan ini; bukan inventaris seluruh proyek.
