@@ -235,16 +235,20 @@ export function WalletsPage() {
                 className="flex items-center gap-3 py-4"
               >
                 <WalletIcon wallet={wallet} />
-                <div className="min-w-0 flex-1">
-                  <h3 className="truncate text-sm font-bold">{wallet.name}</h3>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {kinds[wallet.kind]?.label || "Wallet"}
-                  </p>
+                <div className="grid min-w-0 flex-1 gap-y-1 min-[390px]:grid-cols-[minmax(0,1fr)_auto] min-[390px]:items-center min-[390px]:gap-x-3">
+                  <div className="min-w-0">
+                    <h3 className="truncate text-sm font-bold">
+                      {wallet.name}
+                    </h3>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {kinds[wallet.kind]?.label || "Wallet"}
+                    </p>
+                  </div>
+                  <span className="text-sm font-bold">
+                    {formatMoney(walletBalance(wallet, transactions))}
+                  </span>
                 </div>
-                <span className="text-sm font-bold">
-                  {formatMoney(walletBalance(wallet, transactions))}
-                </span>
-                <ChevronRight className="size-4 text-muted-foreground" />
+                <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
               </Link>
             ))}
           </CardContent>

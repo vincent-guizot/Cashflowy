@@ -175,7 +175,7 @@ export function HomePage() {
         <img
           src={ASSETS.wallet}
           alt=""
-          className="absolute -right-2 -bottom-1 h-32 w-34 object-contain"
+          className="absolute -right-2 -bottom-5 h-20 w-20 object-contain min-[420px]:-bottom-1 min-[420px]:h-32 min-[420px]:w-34"
         />
       </section>
       <div className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-3">

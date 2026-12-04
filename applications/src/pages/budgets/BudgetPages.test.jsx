@@ -37,6 +37,32 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("validasi budget", () => {
+  it("menolak nominal di atas batas penyimpanan dan menerima batas tepatnya", async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <BudgetFormPage />
+      </MemoryRouter>,
+    );
+    await user.type(screen.getByLabelText("Nama budget"), "Budget makanan");
+    await user.selectOptions(screen.getByLabelText("Kategori"), "food");
+    const amount = screen.getByLabelText("Nominal budget (Rp)");
+    await user.type(amount, "9000000000001");
+    await user.click(screen.getByRole("button", { name: "Simpan budget" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Nominal terlalu besar.",
+    );
+    expect(finance.current.saveRecord).not.toHaveBeenCalled();
+
+    await user.clear(amount);
+    await user.type(amount, "9000000000000");
+    await user.click(screen.getByRole("button", { name: "Simpan budget" }));
+    expect(finance.current.saveRecord).toHaveBeenCalledWith(
+      "budgets",
+      expect.objectContaining({ amount: 9_000_000_000_000 }),
+    );
+  });
+
   it("mencegah duplikasi kategori pada bulan yang sama", async () => {
     const user = userEvent.setup();
     const month = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, "0")}`;

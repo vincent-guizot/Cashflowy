@@ -50,7 +50,7 @@ const budgetSchema = z.object({
     .number()
     .int("Gunakan nominal rupiah bulat.")
     .positive("Nominal harus lebih dari nol.")
-    .max(Number.MAX_SAFE_INTEGER),
+    .max(9_000_000_000_000, "Nominal terlalu besar."),
   month: z
     .string()
     .regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Pilih periode yang valid."),
@@ -134,8 +134,10 @@ function BudgetRow({ budget, transactions }) {
     >
       <CategoryIcon categoryId={budget.categoryId} />
       <div className="min-w-0 flex-1">
-        <div className="flex items-center justify-between gap-2">
-          <h3 className="truncate text-sm font-bold">{budget.name}</h3>
+        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+          <h3 className="min-w-0 text-sm leading-snug font-bold break-words">
+            {budget.name}
+          </h3>
           <span
             className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${ratio >= 100 ? "bg-rose-50 text-rose-600" : ratio >= (budget.alertThreshold || 80) ? "bg-orange-50 text-orange-600" : "bg-emerald-50 text-emerald-700"}`}
           >
