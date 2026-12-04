@@ -19,6 +19,10 @@ Jalankan perintah tersebut dari `applications/`. `dist/` merupakan hasil
 build produksi. Hosting SPA perlu meneruskan rute yang tidak berupa file ke
 `index.html` agar tautan langsung dan reload halaman dapat digunakan.
 
+Server pengembangan dan preview menggunakan [http://127.0.0.1:5575](http://127.0.0.1:5575).
+Port ditetapkan secara ketat; jika 5575 sedang dipakai, Vite berhenti dengan
+pesan kesalahan agar alamat aplikasi tetap konsisten.
+
 ## Struktur sumber
 
 | Folder                      | Tanggung jawab                                                                 |
@@ -42,6 +46,16 @@ build produksi. Hosting SPA perlu meneruskan rute yang tidak berupa file ke
 | `tests/`                    | Pengujian rules menggunakan emulator                                           |
 
 ## Firebase
+
+Saat belum login, aplikasi menampilkan **mode demo** dengan data contoh yang
+terhubung antarhalaman: wallet, pemasukan, pengeluaran, transfer, budget, dan
+tujuan tabungan. Tersedia minimal dua item per jenis utama serta riwayat enam
+bulan untuk mencoba grafik, filter, detail, dan ekspor laporan. Tanggal mengikuti
+periode saat aplikasi dibuka. Sumber data berada di `src/services/demo/finance.js`.
+
+Mode demo hanya untuk pratinjau; penyimpanan dan penghapusan tetap nonaktif.
+Data contoh tidak dikirim ke Firebase. Setelah login, aplikasi menggunakan data
+akun saja; koleksi kosong dan kegagalan koneksi tetap ditampilkan apa adanya.
 
 Salin `.env.example` ke `.env.local`, isi konfigurasi proyek milik Anda,
 lalu restart Vite. File environment lokal diabaikan Git. Konfigurasi hardcoded
