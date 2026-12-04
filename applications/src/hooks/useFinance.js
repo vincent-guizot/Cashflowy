@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "./useAuth";
 import { transactionsService } from "@/services/firestore/transactions.service";
@@ -5,6 +6,8 @@ import { walletsService } from "@/services/firestore/wallets.service";
 import { budgetsService } from "@/services/firestore/budgets.service";
 import { goalsService } from "@/services/firestore/goals.service";
 import { profileService } from "@/services/firestore/profile.service";
+import { createDemoFinance } from "@/services/demo/finance";
+import { today } from "@/helpers/format";
 const services = {
   transactions: transactionsService,
   wallets: walletsService,
@@ -14,9 +17,16 @@ const services = {
 };
 const EMPTY = [];
 export function useFinance() {
-  const { user, ready } = useAuth();
+  const { user, ready, loading: authLoading } = useAuth();
   const client = useQueryClient();
   const uid = user?.uid || null;
+  const canWrite = Boolean(uid && ready);
+  const isDemo = !uid && !authLoading;
+  const demoDay = today();
+  const demo = useMemo(
+    () => (isDemo ? createDemoFinance(new Date(`${demoDay}T12:00:00`)) : null),
+    [isDemo, demoDay],
+  );
   const options = (name) => ({
     queryKey: ["finance", uid, name],
     queryFn: () => services[name].list(),
@@ -30,22 +40,34 @@ export function useFinance() {
   const goals = useQuery(options("goals"));
   const profile = useQuery(options("profile"));
   const save = useMutation({
-    mutationFn: ({ name, record }) => services[name].save(record),
+    mutationFn: ({ name, record }) => {
+      if (!canWrite)
+        throw new Error("Masuk ke akun terlebih dahulu untuk menyimpan data.");
+      return services[name].save(record);
+    },
     onSuccess: () => client.invalidateQueries({ queryKey: ["finance", uid] }),
   });
   const remove = useMutation({
-    mutationFn: ({ name, id }) => services[name].remove(id),
+    mutationFn: ({ name, id }) => {
+      if (!canWrite)
+        throw new Error("Masuk ke akun terlebih dahulu untuk menghapus data.");
+      return services[name].remove(id);
+    },
     onSuccess: () => client.invalidateQueries({ queryKey: ["finance", uid] }),
   });
   return {
     user,
     firebaseReady: ready,
-    canWrite: Boolean(uid && ready),
-    transactions: transactions.data || EMPTY,
-    wallets: wallets.data || EMPTY,
-    budgets: budgets.data || EMPTY,
-    goals: goals.data || EMPTY,
-    profile: profile.data?.find((item) => item.id === "settings") || {},
+    canWrite,
+    isDemo,
+    transactions: demo?.transactions || transactions.data || EMPTY,
+    wallets: demo?.wallets || wallets.data || EMPTY,
+    budgets: demo?.budgets || budgets.data || EMPTY,
+    goals: demo?.goals || goals.data || EMPTY,
+    profile:
+      demo?.profile ||
+      profile.data?.find((item) => item.id === "settings") ||
+      {},
     isLoading: [transactions, wallets, budgets, goals, profile].some(
       (q) => q.isFetching && !q.data,
     ),
