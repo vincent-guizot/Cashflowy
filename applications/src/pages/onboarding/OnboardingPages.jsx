@@ -2,7 +2,7 @@ import { Link, Navigate, useParams } from "react-router-dom";
 import { motion as Motion, useReducedMotion } from "motion/react";
 import { ArrowRight, ChevronLeft, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Brand } from "@/components/shared";
+import { BrandHeader } from "@/components/shared";
 import { ASSETS } from "@/constants/assets";
 
 const steps = [
@@ -32,16 +32,16 @@ const steps = [
 export function SplashPage() {
   const reduceMotion = useReducedMotion();
   return (
-    <section className="relative flex min-h-[740px] flex-col items-center justify-center overflow-hidden px-7 py-14 text-center">
+    <section className="relative flex min-h-[740px] flex-col overflow-hidden px-5 pt-2 pb-9">
       <div className="absolute -top-16 -left-20 size-56 rounded-full bg-sky-100/80" />
       <div className="absolute -right-20 -bottom-28 size-80 rounded-full bg-orange-100" />
+      <BrandHeader className="relative z-10 w-full" />
       <Motion.div
         initial={reduceMotion ? false : { opacity: 0, y: 15 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
-        className="relative flex w-full flex-col items-center"
+        className="relative flex w-full flex-1 flex-col items-center justify-center text-center"
       >
-        <Brand className="mb-4 w-64" />
         <p className="text-sm font-medium tracking-wide text-slate-500">
           Keuangan rapi, hidup lebih happy.
         </p>
@@ -85,16 +85,17 @@ export function OnboardingPage() {
     return <Navigate to="/onboarding/1" replace />;
   const item = steps[index];
   return (
-    <section className="relative flex min-h-[740px] flex-col overflow-hidden px-7 pt-7 pb-9">
-      <div className="flex items-center justify-between">
-        <Brand className="w-32" />
-        <Link
-          to="/login"
-          className="rounded-full px-3 py-2 text-sm font-medium text-slate-500 hover:bg-white"
-        >
-          Lewati
-        </Link>
-      </div>
+    <section className="relative flex min-h-[740px] flex-col overflow-hidden px-5 pt-2 pb-9">
+      <BrandHeader
+        action={
+          <Link
+            to="/login"
+            className="rounded-full px-3 py-2 text-sm font-medium text-slate-500 hover:bg-white"
+          >
+            Lewati
+          </Link>
+        }
+      />
       <Motion.div
         key={step}
         initial={reduceMotion ? false : { opacity: 0, x: 18 }}

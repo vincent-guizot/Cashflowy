@@ -2,7 +2,7 @@ import "@testing-library/jest-dom/vitest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Routes, Route } from "react-router-dom";
+import { Link, MemoryRouter, Routes, Route } from "react-router-dom";
 import { LoginPage, SetupPage } from "./AuthPages";
 
 const auth = vi.hoisted(() => ({
@@ -19,7 +19,16 @@ const finance = vi.hoisted(() => ({
   saveRecord: vi.fn(),
 }));
 vi.mock("@/hooks/useFinance", () => ({ useFinance: () => finance }));
-vi.mock("@/components/shared", () => ({ Brand: () => <span>Cashflowy</span> }));
+vi.mock("@/components/shared", () => ({
+  BrandHeader: ({ action, className }) => (
+    <header className={className}>
+      <Link to="/" aria-label="Beranda Cashflowy">
+        Cashflowy
+      </Link>
+      {action}
+    </header>
+  ),
+}));
 vi.mock("@/constants/assets", () => ({
   ASSETS: { auth: "/illustration.png" },
 }));

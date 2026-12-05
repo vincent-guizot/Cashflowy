@@ -1,11 +1,12 @@
 import { useId } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, NavLink, useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
   ArrowDownLeft,
   ArrowUpRight,
   ChevronRight,
   NotebookPen,
+  Bell,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ASSETS } from "@/constants/assets";
@@ -22,6 +23,37 @@ export function Brand({ className }) {
     />
   );
 }
+export function BrandHeader({ action, className }) {
+  return (
+    <div
+      className={cn(
+        "flex min-h-11 items-center justify-between gap-3",
+        className,
+      )}
+    >
+      <Link to="/" aria-label="Beranda Cashflowy" className="shrink-0">
+        <Brand />
+      </Link>
+      <div className="flex min-w-0 items-center gap-2">
+        {action}
+        <NavLink
+          to="/notifications"
+          aria-label="Notifikasi"
+          className={({ isActive }) =>
+            cn(
+              "grid size-10 shrink-0 place-items-center rounded-xl border transition-colors focus-visible:bg-orange-50",
+              isActive
+                ? "border-orange-200 bg-orange-50 text-orange-600"
+                : "border-stone-100 bg-white text-slate-500 hover:border-orange-100 hover:bg-orange-50/60 hover:text-orange-600",
+            )
+          }
+        >
+          <Bell className="size-5" />
+        </NavLink>
+      </div>
+    </div>
+  );
+}
 export function PageHeader({
   title,
   subtitle,
@@ -32,29 +64,24 @@ export function PageHeader({
   const navigate = useNavigate();
   return (
     <header className="relative pt-2">
-      <div className="mb-4 flex min-h-9 items-center justify-between gap-2">
-        {back ? (
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label="Kembali"
-            onClick={() => {
-              if (window.history.state?.idx > 0) navigate(-1);
-              else navigate("/");
-            }}
-          >
-            <ArrowLeft className="size-5" />
-          </Button>
-        ) : (
-          <span />
-        )}
-        <Link to="/" aria-label="Beranda Cashflowy">
-          <Brand className="w-28" />
-        </Link>
-        <div className="flex min-w-9 justify-end">{action}</div>
-      </div>
+      <BrandHeader className="mb-4" action={action} />
       <div className="flex min-h-28 items-center gap-2">
         <div className="relative z-1 min-w-0 flex-1">
+          {back && (
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-label="Kembali"
+              className="mb-1 -ml-2 h-7 gap-1 px-2 text-xs text-stone-500"
+              onClick={() => {
+                if (window.history.state?.idx > 0) navigate(-1);
+                else navigate("/");
+              }}
+            >
+              <ArrowLeft className="size-3.5" />
+              Kembali
+            </Button>
+          )}
           <h1 className="text-[1.55rem] leading-tight font-extrabold tracking-tight">
             {title}
           </h1>

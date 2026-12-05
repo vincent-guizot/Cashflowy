@@ -20,7 +20,7 @@ import {
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Brand } from "@/components/shared";
+import { BrandHeader } from "@/components/shared";
 import { ASSETS } from "@/constants/assets";
 import { useAuth } from "@/hooks/useAuth";
 import { useFinance } from "@/hooks/useFinance";
@@ -93,17 +93,19 @@ function AuthFrame({
   back = "/onboarding/1",
 }) {
   return (
-    <section className="relative min-h-full px-6 pt-5 pb-10">
-      <div className="mb-2 flex items-center justify-center">
-        <Link
-          to={back}
-          aria-label="Kembali"
-          className="absolute top-6 left-5 rounded-full p-2 text-slate-600 hover:bg-white"
-        >
-          <ArrowLeft className="size-5" />
-        </Link>
-        <Brand className="w-36" />
-      </div>
+    <section className="relative min-h-full px-5 pt-2 pb-10">
+      <BrandHeader
+        className="relative z-10 mb-2"
+        action={
+          <Link
+            to={back}
+            aria-label="Kembali"
+            className="rounded-full p-2 text-slate-600 hover:bg-white"
+          >
+            <ArrowLeft className="size-5" />
+          </Link>
+        }
+      />
       <div className="pointer-events-none absolute top-20 left-1/2 -z-0 size-64 -translate-x-1/2 rounded-full bg-orange-100/60 blur-3xl" />
       {illustration && (
         <img

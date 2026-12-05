@@ -20,6 +20,7 @@ import { Input } from "@/components/ui/input";
 import { MonthPicker } from "@/components/ui/date-picker";
 import { Card, CardContent } from "@/components/ui/card";
 import {
+  BrandHeader,
   EmptyState,
   Field,
   PageHeader,
@@ -192,7 +193,7 @@ export function WalletsPage() {
         <span className="absolute -top-8 -right-6 size-36 rounded-full border-[20px] border-white/10" />
         <Wallet className="mb-3 size-6 text-white/80" />
         <p className="text-sm text-white/85">Total saldo wallet</p>
-        <p className="mt-1 text-3xl font-extrabold tracking-tight">
+        <p className="mt-1 text-xl leading-snug font-extrabold tracking-tight [overflow-wrap:anywhere] min-[390px]:text-2xl">
           {formatMoney(total)}
         </p>
         <p className="mt-3 text-xs text-white/80">
@@ -235,7 +236,7 @@ export function WalletsPage() {
                 className="flex items-center gap-3 py-4"
               >
                 <WalletIcon wallet={wallet} />
-                <div className="grid min-w-0 flex-1 gap-y-1 min-[390px]:grid-cols-[minmax(0,1fr)_auto] min-[390px]:items-center min-[390px]:gap-x-3">
+                <div className="grid min-w-0 flex-1 gap-y-1">
                   <div className="min-w-0">
                     <h3 className="truncate text-sm font-bold">
                       {wallet.name}
@@ -244,7 +245,7 @@ export function WalletsPage() {
                       {kinds[wallet.kind]?.label || "Wallet"}
                     </p>
                   </div>
-                  <span className="text-sm font-bold">
+                  <span className="min-w-0 text-sm font-bold [overflow-wrap:anywhere] break-words">
                     {formatMoney(walletBalance(wallet, transactions))}
                   </span>
                 </div>
@@ -282,18 +283,27 @@ export function WalletDetailPage() {
   const [deleting, setDeleting] = useState(false);
   const [month, setMonth] = useState(monthKey(new Date()));
   const wallet = wallets.find((item) => item.id === id);
-  if (isLoading) return <p role="status">Memuat wallet…</p>;
+  if (isLoading)
+    return (
+      <div className="space-y-5 pt-2">
+        <BrandHeader />
+        <p role="status">Memuat wallet…</p>
+      </div>
+    );
   if (!wallet)
     return (
-      <EmptyState
-        title="Wallet tidak ditemukan"
-        description="Pilih wallet dari daftar atau tambahkan wallet baru."
-        action={
-          <Button asChild>
-            <Link to="/wallets">Lihat Wallet</Link>
-          </Button>
-        }
-      />
+      <div className="space-y-5 pt-2">
+        <BrandHeader />
+        <EmptyState
+          title="Wallet tidak ditemukan"
+          description="Pilih wallet dari daftar atau tambahkan wallet baru."
+          action={
+            <Button asChild>
+              <Link to="/wallets">Lihat Wallet</Link>
+            </Button>
+          }
+        />
+      </div>
     );
   const related = transactions.filter(
     (transaction) =>
@@ -346,7 +356,7 @@ export function WalletDetailPage() {
       </Card>
       <section className="rounded-3xl border border-sky-100 bg-gradient-to-r from-sky-50 to-blue-100 p-5">
         <p className="text-sm font-medium text-slate-500">Saldo Saat Ini</p>
-        <p className="mt-2 text-3xl font-extrabold tracking-tight">
+        <p className="mt-2 text-xl leading-snug font-extrabold tracking-tight [overflow-wrap:anywhere] min-[390px]:text-2xl">
           {formatMoney(balance)}
         </p>
       </section>

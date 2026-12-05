@@ -1,7 +1,6 @@
 import { Link } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import {
-  Bell,
   Eye,
   EyeOff,
   ArrowDownLeft,
@@ -12,7 +11,7 @@ import {
 } from "lucide-react";
 import { motion as Motion } from "motion/react";
 import {
-  Brand,
+  BrandHeader,
   PageHeader,
   MonthPicker,
   StatCard,
@@ -117,15 +116,8 @@ export function HomePage() {
   const displayName = profile.name || user?.displayName;
   return (
     <div className="space-y-6 pb-3">
-      <header className="flex items-center justify-between pt-4 pb-1">
-        <Brand className="w-32" />
-        <Link
-          to="/budgets/alerts"
-          aria-label="Peringatan budget"
-          className="relative rounded-full border border-stone-100 bg-white p-2.5 text-slate-600"
-        >
-          <Bell className="size-5" />
-        </Link>
+      <header className="pt-2 pb-1">
+        <BrandHeader />
       </header>
       <section className="flex items-center gap-3">
         <img
@@ -148,7 +140,7 @@ export function HomePage() {
           </p>
         </div>
       </section>
-      <section className="relative overflow-hidden rounded-sm bg-linear-to-br from-[#52b6dc] via-[#359bc9] to-[#2578b4] p-5 text-white shadow-lg shadow-sky-200/40">
+      <section className="relative h-[154px] overflow-hidden rounded-sm bg-linear-to-br from-[#52b6dc] via-[#359bc9] to-[#2578b4] p-5 text-white shadow-lg shadow-sky-200/40">
         <span className="absolute -top-14 -right-12 size-52 rounded-full border-[25px] border-white/8" />
         <div className="relative z-1">
           <div className="flex items-center gap-2 text-sm font-semibold text-white/85">
@@ -164,18 +156,21 @@ export function HomePage() {
               )}
             </button>
           </div>
-          <p className="mt-2 text-[1.85rem] font-extrabold tracking-tight">
+          <p className="mt-2 text-xl leading-snug font-extrabold tracking-tight [overflow-wrap:anywhere] min-[390px]:text-2xl">
             {hideBalance ? "Rp •••••••" : formatMoney(balance)}
           </p>
-          <div className="mt-6 flex items-center gap-1.5 text-[11px] font-semibold text-white/80">
-            <span className="size-1.5 rounded-full bg-amber-200" />
-            {wallets.length} wallet · seluruh akunmu
+          <div className="mt-4 max-w-[calc(100%_-_8rem)] text-[11px] font-semibold text-white/80">
+            <p className="flex items-center gap-1.5">
+              <span className="size-1.5 shrink-0 rounded-full bg-amber-200" />
+              {wallets.length} wallet
+            </p>
+            <p className="mt-1">seluruh akunmu</p>
           </div>
         </div>
         <img
           src={ASSETS.wallet}
           alt=""
-          className="absolute -right-2 -bottom-5 h-20 w-20 object-contain min-[420px]:-bottom-1 min-[420px]:h-32 min-[420px]:w-34"
+          className="absolute -right-2 -bottom-8 h-32 w-34 object-contain"
         />
       </section>
       <div className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-3">
@@ -351,7 +346,8 @@ export function CashFlowOverviewPage() {
 }
 export function NotFoundPage() {
   return (
-    <div className="pt-10">
+    <div className="space-y-5 pt-2">
+      <BrandHeader />
       <EmptyState
         title="Halaman tidak ditemukan"
         description="Kembali ke beranda dan lanjutkan perjalananmu."

@@ -19,7 +19,7 @@ import {
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Brand } from "@/components/shared";
+import { BrandHeader } from "@/components/shared";
 import { useAuth } from "@/hooks/useAuth";
 import { useFinance } from "@/hooks/useFinance";
 
@@ -179,7 +179,8 @@ export function ProfilePage() {
   ];
   return (
     <div className="space-y-5 pb-3">
-      <header className="flex items-center justify-between gap-3 pt-3 pb-1">
+      <header className="space-y-4 pt-2 pb-1">
+        <BrandHeader />
         <div className="min-w-0">
           <h1 className="text-2xl font-extrabold tracking-tight">
             Profil Saya
@@ -188,9 +189,6 @@ export function ProfilePage() {
             Ruang kecil untuk mengatur akunmu.
           </p>
         </div>
-        <Link to="/" aria-label="Beranda Cashflowy" className="shrink-0">
-          <Brand className="w-24" />
-        </Link>
       </header>
       <section
         aria-label="Profil pengguna"

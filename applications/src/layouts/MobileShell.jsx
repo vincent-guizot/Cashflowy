@@ -9,7 +9,6 @@ import {
   Wifi,
   Signal,
   BatteryFull,
-  Sparkles,
 } from "lucide-react";
 import { motion as Motion } from "motion/react";
 import { useFinance } from "@/hooks/useFinance";
@@ -24,7 +23,7 @@ const links = [
 export default function MobileShell() {
   const { pathname } = useLocation();
   const scroll = useRef(null);
-  const { error, isLoading, isDemo } = useFinance();
+  const { error, isLoading } = useFinance();
   const immersive =
     /^\/(splash|onboarding|login|register|forgot-password|setup)/.test(
       pathname,
@@ -58,27 +57,6 @@ export default function MobileShell() {
             tabIndex={-1}
             className={immersive ? "" : "page"}
           >
-            {isDemo && !immersive && (
-              <aside
-                aria-label="Mode demo"
-                className="mb-3 flex items-start gap-2 rounded-xl border border-orange-100 bg-orange-50/70 px-3 py-2.5 text-xs text-orange-900"
-              >
-                <Sparkles className="mt-0.5 size-4 shrink-0 text-orange-500" />
-                <div>
-                  <p className="font-extrabold">Mode demo</p>
-                  <p className="mt-0.5 leading-relaxed text-stone-600">
-                    Jelajahi data contoh.{" "}
-                    <Link
-                      to="/login"
-                      className="font-bold text-orange-700 underline underline-offset-2"
-                    >
-                      Masuk ke akun
-                    </Link>{" "}
-                    untuk menyimpan catatanmu.
-                  </p>
-                </div>
-              </aside>
-            )}
             {error && (
               <div
                 role="alert"

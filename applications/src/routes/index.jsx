@@ -28,6 +28,10 @@ const Profile = load(
     "ProfilePage",
   ),
   Goals = load(() => import("@/pages/goals/GoalPages"), "GoalsPage");
+const Notifications = load(
+  () => import("@/pages/notifications/NotificationsPage"),
+  "NotificationsPage",
+);
 const routeEntries = [
   ["/splash", Splash],
   ["/onboarding/:step", Onboarding],
@@ -37,6 +41,7 @@ const routeEntries = [
   ["/setup", Setup],
   ["/profile", Profile],
   ["/goals", Goals],
+  ["/notifications", Notifications],
   ...[
     ["/transactions", "TransactionsPage"],
     ["/transactions/new", "TransactionFormPage"],

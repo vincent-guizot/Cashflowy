@@ -29,6 +29,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import {
+  BrandHeader,
   CategoryIcon,
   EmptyState,
   Field,
@@ -364,15 +365,18 @@ export function BudgetFormPage() {
   };
   if (id && !existing && !isLoading)
     return (
-      <EmptyState
-        title="Budget tidak ditemukan"
-        description="Budget mungkin sudah dihapus atau belum tersedia pada akun ini."
-        action={
-          <Button asChild>
-            <Link to="/budgets">Kembali ke budget</Link>
-          </Button>
-        }
-      />
+      <div className="space-y-5 pt-2">
+        <BrandHeader />
+        <EmptyState
+          title="Budget tidak ditemukan"
+          description="Budget mungkin sudah dihapus atau belum tersedia pada akun ini."
+          action={
+            <Button asChild>
+              <Link to="/budgets">Kembali ke budget</Link>
+            </Button>
+          }
+        />
+      </div>
     );
   return (
     <div className="space-y-5">

@@ -25,6 +25,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import {
+  BrandHeader,
   EmptyState,
   Field,
   PageHeader,
@@ -316,18 +317,27 @@ export function TransactionFormPage() {
       toast.error(error.message || "Transaksi belum berhasil disimpan.");
     }
   };
-  if (id && isLoading) return <p role="status">Memuat transaksi…</p>;
+  if (id && isLoading)
+    return (
+      <div className="space-y-5 pt-2">
+        <BrandHeader />
+        <p role="status">Memuat transaksi…</p>
+      </div>
+    );
   if (id && !record)
     return (
-      <EmptyState
-        title="Transaksi tidak ditemukan"
-        description="Transaksi mungkin sudah dihapus atau tidak tersedia pada akun ini."
-        action={
-          <Button asChild>
-            <Link to="/transactions">Kembali ke transaksi</Link>
-          </Button>
-        }
-      />
+      <div className="space-y-5 pt-2">
+        <BrandHeader />
+        <EmptyState
+          title="Transaksi tidak ditemukan"
+          description="Transaksi mungkin sudah dihapus atau tidak tersedia pada akun ini."
+          action={
+            <Button asChild>
+              <Link to="/transactions">Kembali ke transaksi</Link>
+            </Button>
+          }
+        />
+      </div>
     );
   return (
     <div className="space-y-5">
@@ -494,18 +504,27 @@ export function TransactionDetailPage() {
     useFinance();
   const [deleting, setDeleting] = useState(false);
   const transaction = transactions.find((item) => item.id === id);
-  if (isLoading) return <p role="status">Memuat transaksi…</p>;
+  if (isLoading)
+    return (
+      <div className="space-y-5 pt-2">
+        <BrandHeader />
+        <p role="status">Memuat transaksi…</p>
+      </div>
+    );
   if (!transaction)
     return (
-      <EmptyState
-        title="Transaksi tidak ditemukan"
-        description="Pilih transaksi dari daftar untuk melihat detailnya."
-        action={
-          <Button asChild>
-            <Link to="/transactions">Lihat transaksi</Link>
-          </Button>
-        }
-      />
+      <div className="space-y-5 pt-2">
+        <BrandHeader />
+        <EmptyState
+          title="Transaksi tidak ditemukan"
+          description="Pilih transaksi dari daftar untuk melihat detailnya."
+          action={
+            <Button asChild>
+              <Link to="/transactions">Lihat transaksi</Link>
+            </Button>
+          }
+        />
+      </div>
     );
   const category = CATEGORIES.find(
     (item) => item.id === transaction.categoryId,
