@@ -133,6 +133,7 @@ export function TransactionsPage() {
     <div className="space-y-5">
       <PageHeader
         title={type ? `Transaksi ${type.label}` : "Semua Transaksi"}
+        back={false}
         subtitle="Setiap catatan, selangkah lebih terarah."
         illustration={ASSETS[filters.type] || ASSETS.transactions}
         action={

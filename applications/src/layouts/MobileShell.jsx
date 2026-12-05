@@ -109,7 +109,7 @@ export default function MobileShell() {
                     to={to}
                     end={to === "/"}
                     className={({ isActive }) =>
-                      `flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-bold transition ${isActive ? "text-orange-600" : "text-slate-400 hover:text-orange-500"}`
+                      `mx-auto flex size-12 flex-col items-center justify-center gap-1 rounded-sm text-[10px] font-bold transition-colors ${isActive ? "bg-orange-50 text-orange-600" : "text-slate-400 hover:bg-orange-50/50 hover:text-orange-500"}`
                     }
                   >
                     <Icon className="size-5" strokeWidth={1.8} />

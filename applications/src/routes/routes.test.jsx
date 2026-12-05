@@ -136,6 +136,14 @@ describe("real route integration without Firebase configuration", () => {
     ).toBeInTheDocument();
     expect(screen.queryByText("Menyiapkan Cashflowy…")).not.toBeInTheDocument();
     expectPageBrand();
+    if (path === "/transactions" || path === "/profile") {
+      expect(
+        screen.queryByRole("button", { name: "Kembali", exact: true }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("link", { name: "Kembali", exact: true }),
+      ).not.toBeInTheDocument();
+    }
     if (path === "/transactions") {
       expect(
         screen.getByRole("link", { name: "Cari transaksi", exact: true }),
