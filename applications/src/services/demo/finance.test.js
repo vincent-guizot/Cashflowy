@@ -109,6 +109,9 @@ describe("demo finance data", () => {
     expect(balances.reduce((total, balance) => total + balance, 0)).toBe(
       opening + getTotals(data.transactions).net,
     );
+    expect(balances.reduce((total, balance) => total + balance, 0)).toBe(
+      1_000_000_000_000,
+    );
     for (const goal of data.goals) {
       expect(goal.saved).toBeGreaterThan(0);
       expect(goal.saved).toBeLessThan(goal.target);

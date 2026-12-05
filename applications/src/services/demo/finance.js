@@ -1,4 +1,5 @@
 import { format } from "date-fns";
+import { getTotals } from "@/helpers/finance";
 
 export function createDemoFinance(now = new Date()) {
   const dateAt = (offset, day) => {
@@ -132,27 +133,36 @@ export function createDemoFinance(now = new Date()) {
     );
   }
 
+  const totalBalance = 1_000_000_000_000;
+  const cashOpeningBalance = 200_000;
+  const ewalletOpeningBalance = 75_000;
+  const bankOpeningBalance =
+    totalBalance -
+    getTotals(transactions).net -
+    cashOpeningBalance -
+    ewalletOpeningBalance;
+
   return {
     transactions,
     wallets: [
       {
         id: bank,
         name: "Rekening Utama",
-        openingBalance: 1_500_000,
+        openingBalance: bankOpeningBalance,
         color: "#40ace3",
         kind: "bank",
       },
       {
         id: cash,
         name: "Dompet Tunai",
-        openingBalance: 200_000,
+        openingBalance: cashOpeningBalance,
         color: "#ffab3d",
         kind: "cash",
       },
       {
         id: ewallet,
         name: "Dompet Digital",
-        openingBalance: 75_000,
+        openingBalance: ewalletOpeningBalance,
         color: "#a674df",
         kind: "ewallet",
       },
