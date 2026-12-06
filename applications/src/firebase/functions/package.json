@@ -5,6 +5,7 @@
   "main": "src/index.js",
   "engines": { "node": "22" },
   "scripts": {
+    "start:local": "node scripts/start-local-backend.js",
     "test": "node --test test/domain.test.js",
     "test:emulator": "node --test --test-concurrency=1 test/emulator.test.js",
     "seed:templates": "node scripts/seed-system-templates.js"

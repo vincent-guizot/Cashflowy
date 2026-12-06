@@ -4,6 +4,7 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
+    "backend:spark": "npm --prefix src/firebase/functions run start:local -- privatestack-prod",
     "dev": "vite --host 127.0.0.1",
     "build": "vite build",
     "lint": "eslint .",
