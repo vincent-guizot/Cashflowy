@@ -1,6 +1,7 @@
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { APP_PATH, PERIOD_TYPES, authorized, bool, choice, date, fail, fingerprint, id, keys, money, numberRange, periodKey, periodRange, text, total, url, validateTemplate, walletEffects, summaryEffects } from './domain.js';
-import { DEFAULT_CATEGORIES, DEFAULT_SETTINGS, DEFAULT_BUDGET_SETTINGS } from './defaults.js';
+import { DEFAULT_CATEGORIES } from './default-categories.js';
+import { DEFAULT_SETTINGS, DEFAULT_BUDGET_SETTINGS } from './defaults.js';
 
 const stamp = () => FieldValue.serverTimestamp();
 const timestamp = value => Timestamp.fromDate(date(value));
@@ -357,7 +358,7 @@ async function applyContribution(ctx, goalId, goal, before, after) {
 }
 
 async function saveCategory(ctx, payload) {
-  keys(payload, ['id', 'name', 'type', 'icon', 'color', 'isActive', 'sortOrder'], ['name', 'type', 'icon', 'color']);
+  keys(payload, ['id', 'name', 'description', 'type', 'icon', 'color', 'isActive', 'sortOrder'], ['name', 'type', 'icon', 'color']);
   const recordId = editableId(payload, ctx.requestId);
   const ref = ctx.ref('categories', recordId);
   const before = await ctx.read(ref);
@@ -365,7 +366,18 @@ async function saveCategory(ctx, payload) {
   if (before && before.type !== type) {
     fail('Jenis kategori tidak dapat diubah. Buat kategori baru agar referensi transaksi, budget, dan template tetap konsisten.', 'failed-precondition');
   }
-  const next = withTimes({ name: text(payload.name, 'Nama kategori', 80), type, icon: text(payload.icon, 'Ikon', 40), color: text(payload.color, 'Warna', 40), isDefault: before?.isDefault || false, isActive: bool(payload.isActive, before?.isActive ?? true), sortOrder: payload.sortOrder === undefined ? before?.sortOrder || 0 : numberRange(payload.sortOrder, 0, 100000, 'Urutan') }, before);
+  const next = withTimes({
+    name: text(payload.name, 'Nama kategori', 80),
+    description: payload.description === undefined
+      ? before?.description ?? ''
+      : text(payload.description, 'Deskripsi kategori', 250, true),
+    type,
+    icon: text(payload.icon, 'Ikon', 40),
+    color: text(payload.color, 'Warna', 40),
+    isDefault: before?.isDefault || false,
+    isActive: bool(payload.isActive, before?.isActive ?? true),
+    sortOrder: payload.sortOrder === undefined ? before?.sortOrder || 0 : numberRange(payload.sortOrder, 0, 100000, 'Urutan'),
+  }, before);
   if (!Number.isInteger(next.sortOrder)) fail('Urutan kategori harus bulat.');
   ctx.set(ref, next);
   return { id: recordId };
