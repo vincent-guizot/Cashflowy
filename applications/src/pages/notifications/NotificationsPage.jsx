@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Bell, CircleAlert, Flag, PartyPopper, Settings2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -6,6 +7,7 @@ import { EmptyState, PageHeader } from "@/components/shared";
 import { ASSETS } from "@/constants/assets";
 import { deriveNotifications } from "@/helpers/notifications";
 import { useFinance } from "@/hooks/useFinance";
+import { formatDate } from "@/helpers/format";
 
 const styles = {
   warning: {
@@ -34,8 +36,8 @@ const styles = {
   },
 };
 
-function NotificationCard({ notification }) {
-  const { Icon, icon, badge, label } = styles[notification.tone];
+function NotificationCard({ notification, onRead, busy, canWrite }) {
+  const { Icon, icon, badge, label } = styles[notification.tone] || styles.info;
   return (
     <li>
       <Link
@@ -56,12 +58,22 @@ function NotificationCard({ notification }) {
               >
                 {label}
               </span>
+              {typeof notification.isRead === "boolean" && (
+                <span className="ml-2 text-[10px] font-semibold text-slate-400">
+                  {notification.isRead ? "Sudah dibaca" : "Belum dibaca"}
+                </span>
+              )}
               <h3 className="mt-2 text-sm leading-relaxed font-extrabold">
                 {notification.title}
               </h3>
               <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
                 {notification.description}
               </p>
+              {notification.createdAt && (
+                <p className="mt-1 text-[10px] text-slate-400">
+                  {formatDate(notification.createdAt)}
+                </p>
+              )}
               <span className="mt-3 inline-block text-xs font-bold text-orange-600">
                 {notification.kind === "budget"
                   ? "Lihat budget"
@@ -71,14 +83,62 @@ function NotificationCard({ notification }) {
           </CardContent>
         </Card>
       </Link>
+      {notification.isRead === false && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="mt-1 text-xs"
+          disabled={!canWrite || busy}
+          onClick={() => onRead(notification.id)}
+          aria-label={`Tandai ${notification.title} sudah dibaca`}
+        >
+          {busy ? "Menyimpan…" : "Tandai sudah dibaca"}
+        </Button>
+      )}
     </li>
   );
 }
 
 export function NotificationsPage() {
   const finance = useFinance();
-  const notifications = deriveNotifications(finance);
+  const [pending, setPending] = useState(null);
+  const [failure, setFailure] = useState("");
+  const notifications = finance.isDemo
+    ? deriveNotifications(finance)
+    : (finance.notifications || []).map((item) => {
+        const [kind, ...identifier] = String(item.type || "").split(":");
+        const target = identifier.join(":");
+        return {
+          ...item,
+          kind,
+          description: item.message,
+          tone:
+            kind === "budget"
+              ? "warning"
+              : kind === "goal"
+                ? "success"
+                : "info",
+          to:
+            kind === "budget" && target
+              ? `/budgets/${encodeURIComponent(target)}/edit`
+              : kind === "goal"
+                ? "/goals"
+                : "/financial-summary",
+        };
+      });
   const disabled = finance.profile.notifications === false;
+  async function markRead(id) {
+    setPending(id);
+    setFailure("");
+    try {
+      await finance.markNotificationRead(id, true);
+    } catch (error) {
+      setFailure(error.message || "Status notifikasi belum berhasil disimpan.");
+    } finally {
+      setPending(null);
+    }
+  }
 
   return (
     <div className="space-y-5">
@@ -92,7 +152,7 @@ export function NotificationsPage() {
           <h2 className="text-base font-extrabold">Pembaruan keuangan</h2>
           <p className="mt-1 text-xs text-muted-foreground">
             {disabled
-              ? "Notifikasi dinonaktifkan"
+              ? "Notifikasi baru dinonaktifkan"
               : `${notifications.length} pembaruan dari catatanmu`}
           </p>
         </div>
@@ -110,6 +170,14 @@ export function NotificationsPage() {
           Pembaruan belum dapat dimuat. Coba buka kembali halaman ini.
         </p>
       )}
+      {failure && (
+        <p
+          role="alert"
+          className="rounded-sm bg-rose-50 p-3 text-sm text-rose-700"
+        >
+          {failure}
+        </p>
+      )}
       {finance.isLoading ? (
         <p
           role="status"
@@ -123,6 +191,9 @@ export function NotificationsPage() {
             <NotificationCard
               key={notification.id}
               notification={notification}
+              onRead={markRead}
+              busy={pending === notification.id}
+              canWrite={finance.canWrite && pending === null}
             />
           ))}
         </ul>

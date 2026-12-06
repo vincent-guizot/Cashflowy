@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Plus, Pencil, Target, Trash2, X } from "lucide-react";
 import { Controller, useForm } from "react-hook-form";
 import { DatePicker } from "@/components/ui/date-picker";
@@ -12,6 +12,8 @@ import { EmptyState, Field, PageHeader } from "@/components/shared";
 import { ASSETS } from "@/constants/assets";
 import { formatMoney, formatDate } from "@/helpers/format";
 import { useFinance } from "@/hooks/useFinance";
+import { GoalContributions } from "./GoalContributions";
+import { newRecordId } from "@/services/firestore/command";
 
 const goalSchema = z.object({
   name: z
@@ -35,6 +37,7 @@ const goalSchema = z.object({
 const icons = ["🎯", "🏝️", "💻", "🏡", "🚗", "🎓", "💰", "✈️"];
 
 function GoalEditor({ goal, onClose }) {
+  const draftId = useRef(newRecordId());
   const { saveRecord, canWrite, firebaseReady } = useFinance();
   const {
     register,
@@ -68,7 +71,8 @@ function GoalEditor({ goal, onClose }) {
     try {
       await saveRecord("goals", {
         ...values,
-        ...(goal ? { id: goal.id } : {}),
+        id: goal?.id || draftId.current,
+        ...(!goal ? { initialContribution: Number(values.saved) } : {}),
       });
       toast.success(
         goal ? "Tujuan diperbarui." : "Tujuan tabungan ditambahkan.",
@@ -109,15 +113,25 @@ function GoalEditor({ goal, onClose }) {
                 {...register("target")}
               />
             </Field>
-            <Field label="Sudah ditabung (Rp)" error={errors.saved?.message}>
-              <Input
-                type="number"
-                min="0"
-                step="1"
-                inputMode="numeric"
-                {...register("saved")}
-              />
-            </Field>
+            {!goal ? (
+              <Field label="Setoran awal (Rp)" error={errors.saved?.message}>
+                <Input
+                  type="number"
+                  min="0"
+                  step="1"
+                  inputMode="numeric"
+                  {...register("saved")}
+                />
+              </Field>
+            ) : (
+              <div className="text-xs text-muted-foreground">
+                Terkumpul
+                <p className="mt-2 text-sm font-bold text-foreground">
+                  {formatMoney(goal.saved)}
+                </p>
+                <p className="mt-1">Kelola melalui riwayat setoran.</p>
+              </div>
+            )}
           </div>
           <Field
             label="Target tanggal (opsional)"
@@ -180,17 +194,18 @@ export function GoalsPage() {
   const { goals, isLoading, error, canWrite, removeRecord } = useFinance();
   const [editing, setEditing] = useState(null);
   const [deleting, setDeleting] = useState("");
+  const [expanded, setExpanded] = useState("");
   const remove = async (goal) => {
     if (
       !window.confirm(
-        `Hapus tujuan “${goal.name}”? Catatan ini tidak memengaruhi saldo wallet.`,
+        `Arsipkan tujuan “${goal.name}”? Riwayat setoran tetap disimpan dan saldo wallet tidak berubah.`,
       )
     )
       return;
     setDeleting(goal.id);
     try {
       await removeRecord("goals", goal.id);
-      toast.success("Tujuan dihapus.");
+      toast.success("Tujuan diarsipkan. Riwayat setoran tetap tersimpan.");
     } catch (error) {
       toast.error(error.message);
     } finally {
@@ -299,6 +314,19 @@ export function GoalsPage() {
                       </Button>
                     </div>
                   </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="mt-3"
+                    aria-expanded={expanded === goal.id}
+                    onClick={() =>
+                      setExpanded(expanded === goal.id ? "" : goal.id)
+                    }
+                  >
+                    Riwayat & setoran
+                  </Button>
+                  {expanded === goal.id && <GoalContributions goal={goal} />}
                 </CardContent>
               </Card>
             );
