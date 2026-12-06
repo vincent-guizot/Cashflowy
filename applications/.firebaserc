@@ -1,0 +1,6 @@
+{
+  "projects": {
+    "default": "privatestack-prod",
+    "privatestack": "privatestack-prod"
+  }
+}
