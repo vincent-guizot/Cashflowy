@@ -1,16 +1,14 @@
 import { createServer } from 'node:http';
+import { Readable } from 'node:stream';
 import { applicationDefault, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
-import { HttpsError } from 'firebase-functions/v2/https';
-import { createCallableHandler } from './callable-handler.js';
-import { keys } from './domain.js';
+import { createCommandHttpHandler } from './command-http.js';
 import { createCommandService } from './service.js';
 
 const host = '127.0.0.1';
 const port = 5576;
 const browserOrigins = new Set(['http://127.0.0.1:5575', 'http://localhost:5575']);
-const maxBodyBytes = 64 * 1024;
 const loopbackEmulator = /^(127\.0\.0\.1|localhost):\d+$/;
 
 function sendJson(response, status, body) {
@@ -21,32 +19,8 @@ function sendJson(response, status, body) {
   response.end(JSON.stringify(body));
 }
 
-async function readData(request) {
-  const contentType = request.headers['content-type']?.split(';')[0].trim().toLowerCase();
-  if (contentType !== 'application/json') {
-    throw new HttpsError('invalid-argument', 'Gunakan request JSON.');
-  }
-  const chunks = [];
-  let size = 0;
-  for await (const chunk of request.iterator({ destroyOnReturn: false })) {
-    size += chunk.length;
-    if (size > maxBodyBytes) {
-      request.resume();
-      throw new HttpsError('resource-exhausted', 'Ukuran permintaan terlalu besar.');
-    }
-    chunks.push(chunk);
-  }
-  try {
-    const body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
-    keys(body, ['data'], ['data']);
-    return body.data;
-  } catch {
-    throw new HttpsError('invalid-argument', 'Format permintaan tidak valid.');
-  }
-}
-
 export function createLocalServer({ executeCommand, verifyIdToken }) {
-  const handle = createCallableHandler(executeCommand);
+  const handle = createCommandHttpHandler({ executeCommand, verifyIdToken });
   return createServer({ requestTimeout: 15_000, headersTimeout: 10_000 }, async (request, response) => {
     const origin = request.headers.origin;
     if (request.headers.host !== `${host}:${port}` || (origin && !browserOrigins.has(origin))) {
@@ -70,19 +44,15 @@ export function createLocalServer({ executeCommand, verifyIdToken }) {
       response.setHeader('Allow', 'POST, OPTIONS');
       return sendJson(response, 405, { error: { status: 'INVALID_ARGUMENT' } });
     }
-    try {
-      const data = await readData(request);
-      const bearer = /^Bearer (\S+)$/i.exec(request.headers.authorization || '');
-      const token = bearer ? await verifyIdToken(bearer[1]).catch(() => null) : null;
-      if (!token) throw new HttpsError('unauthenticated', 'Masuk kembali ke akun Cashflowy.');
-      const result = await handle({ data, auth: { uid: token.uid, token } });
-      sendJson(response, 200, { result });
-    } catch (cause) {
-      const error = cause instanceof HttpsError
-        ? cause
-        : new HttpsError('internal', 'Operasi belum berhasil. Coba lagi.');
-      sendJson(response, error.httpErrorCode.status, { error: error.toJSON() });
-    }
+    const result = await handle(new Request(`http://${host}:${port}/cashflowyCommand`, {
+      method: 'POST',
+      headers: request.headers,
+      body: Readable.toWeb(request),
+      duplex: 'half',
+    }));
+    request.resume();
+    response.writeHead(result.status, Object.fromEntries(result.headers));
+    response.end(await result.text());
   });
 }
 
