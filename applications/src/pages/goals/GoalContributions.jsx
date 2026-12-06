@@ -18,7 +18,7 @@ const fresh = () => ({
   notes: "",
 });
 export function GoalContributions({ goal }) {
-  const { user, canWrite, wallets, isDemo } = useFinance();
+  const { user, canWrite, wallets } = useFinance();
   const client = useQueryClient();
   const [draft, setDraft] = useState(fresh);
   const [busy, setBusy] = useState(false);
@@ -81,7 +81,7 @@ export function GoalContributions({ goal }) {
         Setoran mencatat dana yang dialokasikan untuk tujuan ini. Saldo wallet
         tidak berubah; gunakan Transfer untuk memindahkan uang.
       </p>
-      {isDemo && (
+      {!user && (
         <p className="rounded-sm bg-orange-50 p-3 text-xs">
           Masuk untuk mencatat dan melihat riwayat setoran akunmu.
         </p>

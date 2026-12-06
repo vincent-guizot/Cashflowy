@@ -1145,7 +1145,6 @@ export function BudgetTemplatesPage() {
     budgetTemplates = [],
     categories: catalog,
     canWrite,
-    isDemo,
     copyTemplate,
     saveRecord,
     removeRecord,
@@ -1284,12 +1283,6 @@ export function BudgetTemplatesPage() {
         Salin template ke koleksi pribadimu. Pilih kategori dari salinan untuk
         menentukan nominal dan periode budget.
       </p>
-      {isDemo && (
-        <p className="text-xs text-slate-500">
-          Contoh template dapat dijelajahi. Masuk ke akun untuk menyimpan
-          pilihanmu.
-        </p>
-      )}
       {failure && (
         <p
           role="alert"

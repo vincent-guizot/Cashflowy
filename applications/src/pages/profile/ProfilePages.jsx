@@ -206,7 +206,7 @@ export function ProfilePage() {
               <span
                 className={`size-1.5 rounded-full ${user ? "bg-emerald-400" : "bg-orange-400"}`}
               />
-              {user ? "Akun pribadi" : "Mode demo"}
+              {user ? "Akun pribadi" : "Belum masuk"}
             </span>
             <h2 className="mt-1.5 text-xl leading-tight font-extrabold break-words">
               {name}
@@ -220,7 +220,7 @@ export function ProfilePage() {
               <p className="mt-1.5 text-xs leading-relaxed text-stone-500">
                 {user
                   ? "Satu tempat untuk catatan keuanganmu."
-                  : "Kenali keuanganmu lewat data contoh."}
+                  : "Masuk untuk melihat catatan keuanganmu."}
               </p>
             )}
           </div>
@@ -285,8 +285,7 @@ export function ProfilePage() {
           </Button>
           {!ready && (
             <p className="text-[11px] leading-relaxed text-stone-500">
-              Layanan akun belum terhubung. Kamu tetap bisa menjelajahi data
-              contoh.
+              Layanan akun belum terhubung.
             </p>
           )}
         </section>
@@ -337,7 +336,7 @@ export function ProfilePage() {
             <p className="mt-1 text-xs leading-relaxed text-stone-500">
               {user
                 ? "Jaga akunmu. Keluar setelah memakai perangkat bersama."
-                : "Data yang tampil adalah contoh. Catatan pribadi tersimpan setelah kamu masuk."}
+                : "Catatan pribadi hanya ditampilkan setelah kamu masuk."}
             </p>
           </div>
         </div>

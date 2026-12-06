@@ -102,7 +102,7 @@ export default function MobileShell() {
               </div>
             )}
             <Motion.div
-              key={`${pathname}:${user?.uid || "demo"}`}
+              key={`${pathname}:${user?.uid || "guest"}`}
               initial={{ opacity: 0, y: 7 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.18 }}

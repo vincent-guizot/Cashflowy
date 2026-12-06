@@ -38,7 +38,7 @@ function signedIn() {
   };
   mocks.auth.ready = true;
   mocks.finance.canWrite = true;
-  mocks.finance.isDemo = false;
+  mocks.finance.profile.name = "Vincent SG";
 }
 
 beforeEach(() => {
@@ -48,26 +48,25 @@ beforeEach(() => {
   mocks.error.mockReset();
   mocks.auth = { user: null, ready: false, signOut: mocks.signOut };
   mocks.finance = {
-    profile: { name: "Vincent SG", notifications: true },
-    wallets: [{ id: "wallet-a" }, { id: "wallet-b" }],
-    transactions: [{ id: "transaction-a" }, { id: "transaction-b" }],
+    profile: {},
+    wallets: [],
+    transactions: [],
     canWrite: false,
-    isDemo: true,
     saveRecord: mocks.saveRecord,
   };
 });
 
 describe("halaman profil", () => {
-  it("keeps the demo identity and navigation clear without editable account actions", () => {
+  it("keeps the signed-out state and navigation clear without editable account actions", () => {
     renderProfile();
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(
       screen.getByRole("heading", { name: "Profil Saya", level: 1 }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("heading", { name: "Vincent SG", level: 2 }),
+      screen.getByRole("heading", { name: "Teman Cashflowy", level: 2 }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Mode demo")).toBeInTheDocument();
+    expect(screen.getByText("Belum masuk")).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Masuk atau Daftar" }),
     ).toHaveAttribute("href", "/login");
@@ -76,7 +75,7 @@ describe("halaman profil", () => {
       [/Tujuan Tabungan/, "/goals"],
       [/Pengaturan Budget/, "/budgets/settings"],
       [/Kenali Cashflowy/, "/onboarding/1"],
-      [/2 Transaksi/, "/transactions"],
+      [/0 Transaksi/, "/transactions"],
     ]) {
       expect(screen.getByRole("link", { name })).toHaveAttribute("href", href);
     }
