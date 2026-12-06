@@ -14,12 +14,15 @@ import {
 } from "firebase/functions";
 import {
   connectFirestoreEmulator,
+  collection,
   doc,
   getDoc,
+  getDocs,
   getFirestore,
   setDoc,
   terminate,
 } from "firebase/firestore";
+import { startLocalBackend } from "../src/firebase/functions/src/local-server.js";
 
 const PROJECT = "demo-cashflowy";
 let app;
@@ -27,6 +30,7 @@ let auth;
 let db;
 let invoke;
 let uid;
+let server;
 const payload = {
   id: "callable-expense",
   type: "expense",
@@ -50,7 +54,7 @@ const command = (requestId, action, data = {}) =>
 const userDoc = (...segments) =>
   doc(db, "apps", "cashflowy", "users", uid, ...segments);
 
-beforeAll(() => {
+beforeAll(async () => {
   const authHost = process.env.FIREBASE_AUTH_EMULATOR_HOST;
   const firestoreHost = process.env.FIRESTORE_EMULATOR_HOST;
   const local = /^(127\.0\.0\.1|localhost):\d+$/;
@@ -77,18 +81,48 @@ beforeAll(() => {
   db = getFirestore(app);
   const [host, port] = firestoreHost.split(":");
   connectFirestoreEmulator(db, host, Number(port));
-  const functions = getFunctions(app, "asia-southeast2");
-  connectFunctionsEmulator(functions, "127.0.0.1", 5001);
+  const useLocalBackend = process.env.CASHFLOWY_TEST_BACKEND === "local";
+  const functions = getFunctions(
+    app,
+    useLocalBackend ? "http://127.0.0.1:5576" : "asia-southeast2",
+  );
+  if (useLocalBackend) {
+    server = await startLocalBackend(PROJECT);
+  } else {
+    connectFunctionsEmulator(functions, "127.0.0.1", 5001);
+  }
   invoke = httpsCallable(functions, "cashflowyCommand");
 });
 
 afterAll(async () => {
+  if (server) await new Promise((resolve) => server.close(resolve));
   if (auth) await signOut(auth);
   if (db) await terminate(db);
   if (app) await deleteApp(app);
 });
 
 describe("Auth → callable → Firestore integration", () => {
+  it.runIf(process.env.CASHFLOWY_TEST_BACKEND === "local")(
+    "permits the app origin and rejects an unexpected browser origin",
+    async () => {
+      const endpoint = "http://127.0.0.1:5576/cashflowyCommand";
+      const preflight = await fetch(endpoint, {
+        method: "OPTIONS",
+        headers: { Origin: "http://127.0.0.1:5575" },
+      });
+      expect(preflight.status).toBe(204);
+      expect(preflight.headers.get("access-control-allow-origin")).toBe(
+        "http://127.0.0.1:5575",
+      );
+      const blocked = await fetch(endpoint, {
+        method: "OPTIONS",
+        headers: { Origin: "https://untrusted.example" },
+      });
+      expect(blocked.status).toBe(403);
+      expect(blocked.headers.has("access-control-allow-origin")).toBe(false);
+    },
+  );
+
   it("rejects a request without Firebase authentication", async () => {
     await expect(command("no-auth", "initialize")).rejects.toMatchObject({
       code: "functions/unauthenticated",
@@ -136,6 +170,49 @@ describe("Auth → callable → Firestore integration", () => {
       fullName: "Pengguna Emulator",
       currency: "IDR",
     });
+  });
+
+  it("seeds 15 expense and 8 income categories, and retains edited descriptions", async () => {
+    const categories = await getDocs(collection(userDoc(), "categories"));
+    expect(categories.size).toBe(23);
+    for (const [type, count] of [["expense", 15], ["income", 8]]) {
+      const group = categories.docs.filter((entry) => entry.data().type === type);
+      expect(group).toHaveLength(count);
+      expect(group.some((entry) => entry.data().name === "Lainnya")).toBe(true);
+    }
+    const walletCategory = userDoc("categories", "wallet");
+    expect((await getDoc(walletCategory)).data()).toMatchObject({
+      name: "Wallet",
+      type: "expense",
+      description: expect.stringMatching(/OVO, GoPay/),
+    });
+    const category = {
+      id: "wallet",
+      name: "Wallet",
+      type: "expense",
+      icon: "wallet",
+      color: "#40ace3",
+    };
+    await expect(
+      command("invalid-category-description", "saveCategory", {
+        ...category,
+        description: "a".repeat(251),
+      }),
+    ).rejects.toMatchObject({ code: "functions/invalid-argument" });
+    await command("edit-category-description", "saveCategory", {
+      ...category,
+      description: "  Biaya admin OVO dan GoPay.  ",
+    });
+    await command("edit-category-without-description", "saveCategory", category);
+    await command("initialize-with-edited-category", "initialize");
+    expect((await getDoc(walletCategory)).data().description).toBe(
+      "Biaya admin OVO dan GoPay.",
+    );
+    await command("clear-category-description", "saveCategory", {
+      ...category,
+      description: "",
+    });
+    expect((await getDoc(walletCategory)).data().description).toBe("");
   });
 
   it("executes a real wallet/expense mutation once when the same command is retried", async () => {
