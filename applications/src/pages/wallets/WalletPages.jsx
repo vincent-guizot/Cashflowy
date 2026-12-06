@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   Banknote,
   Building2,
+  CreditCard,
   ChevronRight,
   Pencil,
   Plus,
@@ -31,6 +32,7 @@ import { ASSETS } from "@/constants/assets";
 import { formatMoney } from "@/helpers/format";
 import { getTotals, monthKey, walletBalance } from "@/helpers/finance";
 import { useFinance } from "@/hooks/useFinance";
+import { newRecordId } from "@/services/firestore/command";
 
 const walletSchema = z.object({
   name: z
@@ -38,11 +40,11 @@ const walletSchema = z.object({
     .trim()
     .min(2, "Nama minimal 2 karakter.")
     .max(50, "Nama maksimal 50 karakter."),
-  kind: z.enum(["cash", "bank", "ewallet"]),
+  kind: z.enum(["cash", "bank", "ewallet", "credit_card"]),
   openingBalance: z.coerce
     .number()
     .int("Gunakan rupiah bulat.")
-    .min(0, "Saldo awal tidak boleh negatif.")
+    .min(-9_000_000_000_000, "Nominal terlalu kecil.")
     .max(9_000_000_000_000, "Nominal terlalu besar."),
   color: z.string().regex(/^#[0-9a-fA-F]{6}$/, "Pilih warna valid."),
 });
@@ -50,9 +52,11 @@ const kinds = {
   cash: { label: "Uang tunai", Icon: Banknote },
   bank: { label: "Rekening bank", Icon: Building2 },
   ewallet: { label: "E-wallet", Icon: Smartphone },
+  credit_card: { label: "Kartu kredit", Icon: CreditCard },
 };
 
 function WalletEditor({ wallet, onClose }) {
+  const draftId = useRef(newRecordId());
   const { canWrite, firebaseReady, saveRecord } = useFinance();
   const {
     register,
@@ -81,7 +85,7 @@ function WalletEditor({ wallet, onClose }) {
     try {
       await saveRecord("wallets", {
         ...values,
-        ...(wallet ? { id: wallet.id } : {}),
+        id: wallet?.id || draftId.current,
       });
       toast.success(wallet ? "Wallet diperbarui." : "Wallet ditambahkan.");
       onClose();
@@ -126,7 +130,7 @@ function WalletEditor({ wallet, onClose }) {
             <Input
               type="number"
               step="1"
-              min="0"
+              min="-9000000000000"
               inputMode="numeric"
               {...register("openingBalance")}
             />

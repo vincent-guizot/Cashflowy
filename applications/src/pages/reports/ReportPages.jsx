@@ -92,7 +92,8 @@ function categoriesOf(transactions, type = "expense") {
   transactions
     .filter((row) => row.type === type)
     .forEach((row) => {
-      const category = CATEGORIES.find((item) => item.id === row.categoryId);
+      const category =
+        row.category || CATEGORIES.find((item) => item.id === row.categoryId);
       const id = category?.id || "other";
       const existing = grouped.get(id) || {
         id,

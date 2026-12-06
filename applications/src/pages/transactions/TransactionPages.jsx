@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Link,
   useNavigate,
@@ -38,6 +38,7 @@ import { ASSETS } from "@/constants/assets";
 import { formatMoney, formatDate, today } from "@/helpers/format";
 import { filterTransactions, getTotals, monthKey } from "@/helpers/finance";
 import { useFinance } from "@/hooks/useFinance";
+import { newRecordId } from "@/services/firestore/command";
 
 const types = [
   { value: "income", label: "Pemasukan", Icon: ArrowDownLeft },
@@ -242,6 +243,7 @@ export function TransactionsPage() {
 }
 
 export function TransactionFormPage() {
+  const draftId = useRef(newRecordId());
   const { id } = useParams();
   const [params] = useSearchParams();
   const navigate = useNavigate();
@@ -252,6 +254,7 @@ export function TransactionFormPage() {
     canWrite,
     firebaseReady,
     saveRecord,
+    categories: storedCategories,
   } = useFinance();
   const record = transactions.find((item) => item.id === id);
   const {
@@ -280,12 +283,13 @@ export function TransactionFormPage() {
   });
   const type = watch("type");
   const selectedCategory = watch("categoryId");
-  const categories = CATEGORIES.filter(
+  const categories = (storedCategories || CATEGORIES).filter(
     (category) =>
-      !category.type ||
-      category.type === type ||
-      category.type === "both" ||
-      category.type === "all",
+      category.isActive !== false &&
+      (!category.type ||
+        category.type === type ||
+        category.type === "both" ||
+        category.type === "all"),
   );
   useEffect(() => {
     if (record) {
@@ -307,7 +311,7 @@ export function TransactionFormPage() {
       const { time, ...payload } = values;
       const savedId = await saveRecord("transactions", {
         ...payload,
-        ...(id ? { id } : {}),
+        id: id || draftId.current,
         date: `${values.date}T${time}:00`,
         categoryId: values.type === "transfer" ? "transfer" : values.categoryId,
         toWalletId: values.type === "transfer" ? values.toWalletId : "",
@@ -414,16 +418,24 @@ export function TransactionFormPage() {
                 </select>
               </Field>
             ) : (
-              <Field label="Kategori" error={errors.categoryId?.message}>
-                <select className={selectClass} {...register("categoryId")}>
-                  <option value="">Pilih kategori</option>
-                  {categories.map((category) => (
-                    <option key={category.id} value={category.id}>
-                      {category.name}
-                    </option>
-                  ))}
-                </select>
-              </Field>
+              <>
+                <Field label="Kategori" error={errors.categoryId?.message}>
+                  <select className={selectClass} {...register("categoryId")}>
+                    <option value="">Pilih kategori</option>
+                    {categories.map((category) => (
+                      <option key={category.id} value={category.id}>
+                        {category.name}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                <Link
+                  to="/categories"
+                  className="inline-block text-xs font-semibold text-primary underline"
+                >
+                  Kelola kategori
+                </Link>
+              </>
             )}
             {!wallets.length && (
               <Link
@@ -501,8 +513,14 @@ export function TransactionFormPage() {
 export function TransactionDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { transactions, wallets, isLoading, canWrite, removeRecord } =
-    useFinance();
+  const {
+    transactions,
+    wallets,
+    categories: storedCategories,
+    isLoading,
+    canWrite,
+    removeRecord,
+  } = useFinance();
   const [deleting, setDeleting] = useState(false);
   const transaction = transactions.find((item) => item.id === id);
   if (isLoading)
@@ -527,7 +545,7 @@ export function TransactionDetailPage() {
         />
       </div>
     );
-  const category = CATEGORIES.find(
+  const category = (storedCategories || CATEGORIES).find(
     (item) => item.id === transaction.categoryId,
   );
   const wallet = wallets.find((item) => item.id === transaction.walletId);
@@ -654,7 +672,7 @@ function Detail({ label, value }) {
 }
 
 export function TransactionSearchPage() {
-  const { transactions, wallets } = useFinance();
+  const { transactions, wallets, categories: storedCategories } = useFinance();
   const [params, setParams] = useSearchParams();
   const filters = readFilters(params);
   const filtered = filterTransactions(transactions, filters);
@@ -694,7 +712,7 @@ export function TransactionSearchPage() {
             onChange={(e) => update("categoryId", e.target.value)}
           >
             <option value="">Semua kategori</option>
-            {CATEGORIES.map((category) => (
+            {(storedCategories || CATEGORIES).map((category) => (
               <option key={category.id} value={category.id}>
                 {category.name}
               </option>
@@ -730,7 +748,7 @@ export function TransactionSearchPage() {
 export function TransactionFilterPage() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
-  const { wallets } = useFinance();
+  const { wallets, categories: storedCategories } = useFinance();
   const [filters, setFilters] = useState(() => readFilters(params));
   const [error, setError] = useState("");
   const update = (key, value) =>
@@ -808,7 +826,7 @@ export function TransactionFilterPage() {
                 onChange={(e) => update("categoryId", e.target.value)}
               >
                 <option value="">Semua kategori</option>
-                {CATEGORIES.map((category) => (
+                {(storedCategories || CATEGORIES).map((category) => (
                   <option key={category.id} value={category.id}>
                     {category.name}
                   </option>

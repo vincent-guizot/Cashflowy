@@ -168,10 +168,19 @@ export function StatCard({ label, value, tone = "blue", className }) {
     </div>
   );
 }
-export function CategoryIcon({ categoryId, className }) {
+export function CategoryIcon({
+  categoryId,
+  category: suppliedCategory,
+  className,
+}) {
   const category =
-    CATEGORIES.find((item) => item.id === categoryId) || CATEGORIES.at(-1);
-  const Icon = category.icon;
+    suppliedCategory ||
+    CATEGORIES.find((item) => item.id === categoryId) ||
+    CATEGORIES.at(-1);
+  const Icon =
+    typeof category.icon === "string"
+      ? CATEGORIES.find((item) => item.id === categoryId)?.icon || NotebookPen
+      : category.icon;
   return (
     <span
       className={cn(
@@ -210,7 +219,7 @@ export function TransactionList({
           to={`/transactions/${item.id}`}
           className="flex items-center gap-3 border-b border-stone-100 px-3.5 py-3.5 last:border-0 hover:bg-orange-50/40"
         >
-          <CategoryIcon categoryId={item.categoryId} />
+          <CategoryIcon categoryId={item.categoryId} category={item.category} />
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-bold">{item.name}</p>
             <p className="mt-1 text-xs text-muted-foreground">

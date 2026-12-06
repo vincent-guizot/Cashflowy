@@ -85,6 +85,36 @@ describe("konfigurasi dan data", () => {
     expect(getFirebaseConfig({})).toBeNull();
     expect(getFirebaseConfig({ VITE_FIREBASE_APIKEY: "legacy" })).toBeNull();
   });
+  it("mengaktifkan Firestore tanpa mewajibkan bucket Storage", () => {
+    const env = {
+      VITE_FIREBASE_API_KEY: "test-api-key",
+      VITE_FIREBASE_AUTH_DOMAIN: "demo-cashflowy.firebaseapp.com",
+      VITE_FIREBASE_PROJECT_ID: "demo-cashflowy",
+      VITE_FIREBASE_MESSAGING_SENDER_ID: "123456789",
+      VITE_FIREBASE_APP_ID: "1:123456789:web:cashflowy-test",
+    };
+    expect(getFirebaseConfig(env)).toEqual({
+      apiKey: env.VITE_FIREBASE_API_KEY,
+      authDomain: env.VITE_FIREBASE_AUTH_DOMAIN,
+      projectId: env.VITE_FIREBASE_PROJECT_ID,
+      messagingSenderId: env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+      appId: env.VITE_FIREBASE_APP_ID,
+    });
+    expect(
+      getFirebaseConfig({ ...env, VITE_FIREBASE_STORAGE_BUCKET: "" }),
+    ).not.toHaveProperty("storageBucket");
+    expect(
+      getFirebaseConfig({
+        ...env,
+        VITE_FIREBASE_STORAGE_BUCKET: "demo-cashflowy.firebasestorage.app",
+      }),
+    ).toHaveProperty("storageBucket", "demo-cashflowy.firebasestorage.app");
+    for (const key of Object.keys(env)) {
+      for (const missing of [undefined, "", " ", "your-value"]) {
+        expect(getFirebaseConfig({ ...env, [key]: missing })).toBeNull();
+      }
+    }
+  });
   it("menolak tanggal kalender yang tidak ada dan menerima tanggal dini hari", () => {
     expect(
       transactionSchema.safeParse({ ...rows[0], date: "2026-02-30T12:00:00" })

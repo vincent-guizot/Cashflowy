@@ -1,4 +1,5 @@
 import { today } from "./format";
+import { budgetPeriodRange } from "./budget-period";
 export function monthKey(value = today()) {
   return value instanceof Date
     ? `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, "0")}`
@@ -24,6 +25,7 @@ export function getTotals(transactions = []) {
 }
 export function walletBalance(wallet, transactions = []) {
   if (!wallet) return 0;
+  if (Number.isSafeInteger(wallet.currentBalance)) return wallet.currentBalance;
   return transactions.reduce(
     (balance, item) => {
       if (item.walletId === wallet.id)
@@ -52,10 +54,11 @@ export function filterTransactions(items = [], filters = {}) {
       return (
         (!type || type === "all" || type === "semua" || item.type === type) &&
         (!search ||
-          [item.name, item.note, item.categoryId].some((v) =>
-            String(v || "")
-              .toLowerCase()
-              .includes(search.toLowerCase()),
+          [item.name, item.note, item.category?.name, item.categoryId].some(
+            (v) =>
+              String(v || "")
+                .toLowerCase()
+                .includes(search.toLowerCase()),
           )) &&
         (!month || monthKey(item.date) === month) &&
         (!categoryId ||
@@ -74,9 +77,20 @@ export function filterTransactions(items = [], filters = {}) {
     .sort((a, b) => String(b.date).localeCompare(String(a.date)));
 }
 export function budgetSpent(budget, transactions = []) {
-  return filterTransactions(transactions, {
-    type: "expense",
-    month: budget.month,
-    categoryId: budget.categoryId,
-  }).reduce((sum, item) => sum + item.amount, 0);
+  if (Number.isSafeInteger(budget.spentAmount) && budget.spentAmount >= 0)
+    return budget.spentAmount;
+  const period = budgetPeriodRange(
+    budget.periodType || "monthly",
+    budget.periodKey || budget.month,
+  );
+  if (!period || !budget.categoryId) return 0;
+  return transactions
+    .filter(
+      (item) =>
+        item.type === "expense" &&
+        item.categoryId === budget.categoryId &&
+        item.date?.slice(0, 10) >= period.start &&
+        item.date.slice(0, 10) < period.end,
+    )
+    .reduce((sum, item) => sum + item.amount, 0);
 }

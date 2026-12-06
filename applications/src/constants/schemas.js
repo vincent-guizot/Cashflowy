@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { CATEGORIES } from "./finance";
 const money = z.coerce
   .number()
   .int("Gunakan nominal rupiah bulat")
@@ -20,7 +19,7 @@ const date = z
         value.slice(0, 10),
     "Tanggal tidak valid",
   );
-const category = z.enum(CATEGORIES.map((item) => item.id));
+const category = identifier;
 export const transactionSchema = z
   .object({
     name: z.string().trim().min(1).max(100),
@@ -51,7 +50,7 @@ export const walletSchema = z.object({
     .min(-9_000_000_000_000)
     .max(9_000_000_000_000),
   color: z.string().max(40).optional().default("#40ace3"),
-  kind: z.enum(["cash", "bank", "ewallet"]).default("cash"),
+  kind: z.enum(["cash", "bank", "ewallet", "credit_card"]).default("cash"),
 });
 export const budgetSchema = z.object({
   name: z.string().trim().min(1).max(100),
