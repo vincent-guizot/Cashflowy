@@ -54,6 +54,30 @@ Seed sistem dipisahkan dari initialize pengguna. Runner `src/firebase/functions/
 
 ## Status produksi
 
+### Vercel untuk akses web dari HP
+
+Vercel melayani frontend dan endpoint HTTPS `/api/cashflowyCommand` dari
+domain yang sama. Browser membaca Firestore dengan akun yang sedang login.
+Endpoint memverifikasi token Firebase dan menjalankan perintah simpan dengan
+validasi serta pembaruan saldo yang sama seperti backend lokal.
+
+1. Untuk penggunaan pribadi nonkomersial, pilih [Vercel Hobby](https://vercel.com/docs/plans/hobby)
+   dan set **Root Directory** ke `applications`. Konfigurasi `vercel.json`
+   memakai `npm run build -- --mode vercel` dan menghasilkan `dist`. Mode ini
+   mengarahkan permintaan simpan ke endpoint pada domain Vercel.
+2. Isi `VITE_FIREBASE_*` dengan konfigurasi SDK Web Cashflowy untuk proyek
+   TownHall. Variabel tersebut ikut masuk ke bundle browser. Untuk login Google,
+   masukkan domain Vercel ke **Authorized domains** di Firebase Authentication.
+3. Tambahkan `CASHFLOWY_FIREBASE_SERVICE_ACCOUNT_JSON` sebagai variabel
+   **Sensitive** di lingkungan **Production** Vercel. Gunakan JSON service account
+   untuk `privatestack-prod` dengan izin baca/tulis Firestore dan
+   `firebaseauth.users.get` untuk pemeriksaan pencabutan token. Simpan
+   kredensial tersebut di Vercel dengan nama variabel sisi server itu.
+
+Konfigurasi dan deploy produksi masih menunggu persetujuan. TownHall tetap
+menggunakan Spark. [Panduan Vite di Vercel](https://vercel.com/docs/frameworks/frontend/vite)
+dan [panduan IAM Firestore](https://docs.cloud.google.com/firestore/native/docs/security/iam).
+
 ### Mode Spark dengan backend di PC
 
 TownHall dapat tetap di Spark. Cashflowy menjalankan backend Node.js di
@@ -86,8 +110,10 @@ firebase emulators:exec --only auth,firestore --project demo-cashflowy 'npm exec
 Remove-Item Env:CASHFLOWY_TEST_BACKEND
 ```
 
+Pakai `CASHFLOWY_TEST_BACKEND=vercel` pada perintah yang sama untuk menguji
+kontrak endpoint Vercel dengan Auth dan Firestore emulator proyek `demo-cashflowy`.
+
 ### Cloud Functions
 
-TownHall menggunakan mode Spark dengan backend di PC. API Cloud Functions
-dan billing nonaktif. Lihat [laporan penyiapan TownHall](privatestack-setup.md)
+API Cloud Functions dan billing nonaktif. Lihat [laporan penyiapan TownHall](privatestack-setup.md)
 dan [snapshot verifikasi V1](firestore-v1-verification.json) untuk riwayat proyek.

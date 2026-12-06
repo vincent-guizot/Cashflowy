@@ -13,10 +13,10 @@ memakai shell tanpa navigasi bawah. Motion menghormati preferensi reduced motion
 
 ## Aliran data
 
-1. `AuthProvider` mengamati sesi Firebase Auth. Konfigurasi SDK berada di `src/firebase/`.
-2. `useFinance` menjalankan query dengan key yang menyertakan UID pemilik data.
-3. Layanan di `src/services/firestore/` membaca data pengguna melalui SDK dan mengirim mutasi melalui `cashflowyCommand`.
-4. Zod memvalidasi formulir. Firestore Rules memeriksa akses baca, sementara callable di `src/firebase/functions/` memeriksa izin dan data setiap mutasi.
+1. `AuthProvider` mengamati sesi Firebase Auth. Login tersimpan di `sessionStorage` selama tab terbuka dan cache Firestore berada di memori.
+2. `useFinance` mengelompokkan cache menurut UID dan versi sesi. Akun berizin dapat tetap membaca Firestore ketika backend simpan terputus.
+3. Layanan di `src/services/firestore/` membaca data melalui SDK dan mengirim mutasi melalui `cashflowyCommand`. Build Vercel mengirimkannya ke `/api/cashflowyCommand` pada domain yang sama.
+4. Zod memvalidasi formulir. Firestore Rules memeriksa akses baca dan layanan di `src/firebase/functions/` memeriksa izin serta konsistensi setiap mutasi.
 5. Setelah mutasi berhasil, TanStack Query menginvalidasi cache data pengguna.
 
 Redux Toolkit menyimpan preferensi UI, termasuk bulan dashboard dan visibilitas

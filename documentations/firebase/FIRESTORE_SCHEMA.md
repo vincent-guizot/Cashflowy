@@ -81,7 +81,7 @@ daftar semua pengguna oleh client ditolak.
 | --- | --- | --- |
 | `name` | string | Wajib, maksimal 80 karakter |
 | `type` | enum | `cash`, `bank`, `e_wallet`, atau `credit_card` |
-| `provider` | string atau null | Nullable, maksimal 100 karakter |
+| `provider` | string atau null | Opsional, maksimal 100 karakter. Pilihan e-wallet mencakup OVO, GoPay, DANA, LinkAja, dan ShopeePay. |
 | `initialBalance` | integer | Wajib; saldo awal, dapat negatif |
 | `currentBalance` | integer | Wajib; cache saldo yang dihitung backend |
 | `currency` | string | Wajib, `IDR` |
@@ -164,9 +164,11 @@ Contoh berikut bersifat ilustratif, bukan seed data produksi:
 | `createdAt`, `updatedAt` | Timestamp | Wajib |
 
 Katalog awal mencakup 15 pengeluaran dan 8 pemasukan. Keduanya punya kategori
-Lainnya dengan ID terpisah. Kategori pengeluaran `wallet` ditujukan untuk biaya
-layanan e-wallet seperti OVO dan GoPay. Perpindahan saldo antar dompet sendiri
-dicatat sebagai transfer. Deskripsi kategori berbeda dari catatan transaksi.
+Lainnya dengan ID terpisah. Kategori pengeluaran `wallet` dipakai untuk top-up
+dan biaya layanan e-wallet seperti OVO dan GoPay. Top-up hanya mengurangi
+saldo dompet sumber karena saldo e-wallet dihitung terpisah. Perpindahan antar
+rekening sendiri atau tarik tunai tetap dicatat sebagai transfer. Deskripsi
+kategori berbeda dari catatan transaksi.
 Kategori buatan pengguna menggunakan schema yang sama dengan `isDefault=false`.
 Jenis income/expense tidak dapat diganti setelah kategori dibuat. Perintah
 hapus menonaktifkan kategori dan tetap mempertahankan dokumennya, sehingga
