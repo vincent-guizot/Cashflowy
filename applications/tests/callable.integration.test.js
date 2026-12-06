@@ -1,3 +1,6 @@
+import { createServer } from "node:http";
+import { createRequire } from "node:module";
+import { Readable } from "node:stream";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { deleteApp, initializeApp } from "firebase/app";
 import {
@@ -11,6 +14,7 @@ import {
   connectFunctionsEmulator,
   getFunctions,
   httpsCallable,
+  httpsCallableFromURL,
 } from "firebase/functions";
 import {
   connectFirestoreEmulator,
@@ -23,14 +27,23 @@ import {
   terminate,
 } from "firebase/firestore";
 import { startLocalBackend } from "../src/firebase/functions/src/local-server.js";
+import { createCommandHttpHandler } from "../src/firebase/functions/src/command-http.js";
+import { createCommandService } from "../src/firebase/functions/src/service.js";
 
 const PROJECT = "demo-cashflowy";
+const backend = process.env.CASHFLOWY_TEST_BACKEND;
+const requireBackend = createRequire(new URL("../src/firebase/functions/package.json", import.meta.url));
+const { deleteApp: deleteAdminApp, initializeApp: initializeAdminApp } = requireBackend("firebase-admin/app");
+const { getAuth: getAdminAuth } = requireBackend("firebase-admin/auth");
+const { getFirestore: getAdminFirestore } = requireBackend("firebase-admin/firestore");
 let app;
+let adminApp;
 let auth;
 let db;
 let invoke;
 let uid;
 let server;
+let webEndpoint;
 const payload = {
   id: "callable-expense",
   type: "expense",
@@ -53,6 +66,39 @@ const command = (requestId, action, data = {}) =>
   });
 const userDoc = (...segments) =>
   doc(db, "apps", "cashflowy", "users", uid, ...segments);
+
+async function listenForWebRequests() {
+  adminApp = initializeAdminApp({ projectId: PROJECT }, "cashflowy-vercel-test");
+  const handler = createCommandHttpHandler({
+    executeCommand: createCommandService(getAdminFirestore(adminApp)),
+    verifyIdToken: (token) => getAdminAuth(adminApp).verifyIdToken(token),
+  });
+  server = createServer(async (request, response) => {
+    if (request.url !== "/api/cashflowyCommand") {
+      response.writeHead(404).end();
+      return;
+    }
+    try {
+      const body = request.method === "GET" || request.method === "HEAD"
+        ? {}
+        : { body: Readable.toWeb(request), duplex: "half" };
+      const result = await handler(new Request(webEndpoint, {
+        method: request.method,
+        headers: request.headers,
+        ...body,
+      }));
+      response.writeHead(result.status, Object.fromEntries(result.headers));
+      response.end(Buffer.from(await result.arrayBuffer()));
+    } catch (error) {
+      response.destroy(error);
+    }
+  });
+  await new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  webEndpoint = `http://127.0.0.1:${server.address().port}/api/cashflowyCommand`;
+}
 
 beforeAll(async () => {
   const authHost = process.env.FIREBASE_AUTH_EMULATOR_HOST;
@@ -81,7 +127,12 @@ beforeAll(async () => {
   db = getFirestore(app);
   const [host, port] = firestoreHost.split(":");
   connectFirestoreEmulator(db, host, Number(port));
-  const useLocalBackend = process.env.CASHFLOWY_TEST_BACKEND === "local";
+  if (backend === "vercel") {
+    await listenForWebRequests();
+    invoke = httpsCallableFromURL(getFunctions(app), webEndpoint);
+    return;
+  }
+  const useLocalBackend = backend === "local";
   const functions = getFunctions(
     app,
     useLocalBackend ? "http://127.0.0.1:5576" : "asia-southeast2",
@@ -99,10 +150,11 @@ afterAll(async () => {
   if (auth) await signOut(auth);
   if (db) await terminate(db);
   if (app) await deleteApp(app);
+  if (adminApp) await deleteAdminApp(adminApp);
 });
 
 describe("Auth → callable → Firestore integration", () => {
-  it.runIf(process.env.CASHFLOWY_TEST_BACKEND === "local")(
+  it.runIf(backend === "local")(
     "permits the app origin and rejects an unexpected browser origin",
     async () => {
       const endpoint = "http://127.0.0.1:5576/cashflowyCommand";
@@ -122,6 +174,22 @@ describe("Auth → callable → Firestore integration", () => {
       expect(blocked.headers.has("access-control-allow-origin")).toBe(false);
     },
   );
+
+  it.runIf(backend === "vercel")("rejects web requests using GET or a non-Firebase token", async () => {
+    const get = await fetch(webEndpoint);
+    expect(get.status).toBe(405);
+    expect(get.headers.get("allow")).toBe("POST");
+    const forged = await fetch(webEndpoint, {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer invalid-token",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ data: { requestId: "invalid-token", action: "initialize" } }),
+    });
+    expect(forged.status).toBe(401);
+    expect(await forged.json()).toMatchObject({ error: { status: "UNAUTHENTICATED" } });
+  });
 
   it("rejects a request without Firebase authentication", async () => {
     await expect(command("no-auth", "initialize")).rejects.toMatchObject({
@@ -213,6 +281,23 @@ describe("Auth → callable → Firestore integration", () => {
       description: "",
     });
     expect((await getDoc(walletCategory)).data().description).toBe("");
+  });
+
+  it.runIf(backend === "vercel")("rejects oversized JSON before executing a web command", async () => {
+    const token = await getIdToken(auth.currentUser);
+    const response = await fetch(webEndpoint, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        data: { requestId: "oversized", action: "initialize", payload: { fullName: "x".repeat(64 * 1024) } },
+      }),
+    });
+    expect(response.status).toBe(429);
+    expect(await response.json()).toMatchObject({ error: { status: "RESOURCE_EXHAUSTED" } });
+    expect((await getDoc(userDoc())).data().fullName).toBe("Pengguna Emulator");
   });
 
   it("executes a real wallet/expense mutation once when the same command is retried", async () => {
