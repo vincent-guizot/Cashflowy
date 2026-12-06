@@ -25,6 +25,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { DatePicker } from "@/components/ui/date-picker";
 import { Card, CardContent } from "@/components/ui/card";
+import { ContentSection } from "@/components/ContentSection";
 import {
   CategoryIcon,
   EmptyState,
@@ -106,20 +107,6 @@ function categoriesOf(transactions, type = "expense") {
       });
     });
   return [...grouped.values()].sort((a, b) => b.value - a.value);
-}
-
-function Section({ title, children, action }) {
-  return (
-    <section className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="border-l-4 border-orange-400 pl-2.5 text-base font-bold text-slate-800">
-          {title}
-        </h2>
-        {action}
-      </div>
-      {children}
-    </section>
-  );
 }
 
 function Summary({ transactions }) {
@@ -396,7 +383,7 @@ export function ReportsPage() {
       />
       <MonthPicker value={month} onChange={setMonth} />
       <Summary transactions={rows} />
-      <Section title="Ringkasan laporan">
+      <ContentSection title="Ringkasan laporan">
         <div className="grid grid-cols-2 gap-3">
           {tiles.map((tile) => (
             <Link
@@ -419,10 +406,10 @@ export function ReportsPage() {
             </Link>
           ))}
         </div>
-      </Section>
-      <Section title="Tren enam bulan">
+      </ContentSection>
+      <ContentSection title="Tren enam bulan">
         <TrendChart transactions={transactions} month={month} />
-      </Section>
+      </ContentSection>
       <div className="grid grid-cols-2 gap-3">
         <Button variant="outline" asChild>
           <Link to="/reports/comparison">
@@ -474,22 +461,24 @@ function TransactionReport({ type }) {
         />
         <StatCard label="Jumlah transaksi" value={`${rows.length} transaksi`} />
       </div>
-      <Section title={income ? "Tren pemasukan" : "Tren pengeluaran"}>
+      <ContentSection
+        title={income ? "Tren pemasukan" : "Tren pengeluaran"}
+      >
         <TrendChart
           transactions={transactions.filter((row) => row.type === type)}
           month={month}
           type={type}
         />
-      </Section>
-      <Section title="Komposisi per kategori">
+      </ContentSection>
+      <ContentSection title="Komposisi per kategori">
         <CategoryBreakdown rows={rows} type={type} />
-      </Section>
-      <Section title="Rincian transaksi">
+      </ContentSection>
+      <ContentSection title="Rincian transaksi">
         <TransactionList
           transactions={rows}
           emptyTitle="Belum ada transaksi pada periode ini"
         />
-      </Section>
+      </ContentSection>
     </div>
   );
 }
@@ -522,10 +511,10 @@ export function CashFlowReportPage() {
         />
       </div>
       <Summary transactions={rows} />
-      <Section title="Pergerakan arus kas">
+      <ContentSection title="Pergerakan arus kas">
         <TrendChart transactions={transactions} month={month} line />
-      </Section>
-      <Section title="Arus kas bulanan">
+      </ContentSection>
+      <ContentSection title="Arus kas bulanan">
         <Card>
           <CardContent className="space-y-4 pt-5">
             {history.map((item) => (
@@ -543,7 +532,7 @@ export function CashFlowReportPage() {
             ))}
           </CardContent>
         </Card>
-      </Section>
+      </ContentSection>
       <p className="text-xs leading-relaxed text-slate-500">
         Arus kas bersih adalah pemasukan dikurangi pengeluaran. Transfer
         antar-wallet tidak menambah pemasukan atau pengeluaran.
@@ -601,7 +590,7 @@ export function ComparisonReportPage() {
           tone="red"
         />
       </div>
-      <Section title="Perbandingan keuangan">
+      <ContentSection title="Perbandingan keuangan">
         <Card>
           <CardContent className="pt-5">
             <div
@@ -633,7 +622,7 @@ export function ComparisonReportPage() {
             </div>
           </CardContent>
         </Card>
-      </Section>
+      </ContentSection>
       <Card>
         <CardContent className="space-y-4 pt-5">
           {[
@@ -685,9 +674,9 @@ export function CategoryReportPage() {
           value={`${categoriesOf(rows).length} kategori`}
         />
       </div>
-      <Section title="Distribusi pengeluaran">
+      <ContentSection title="Distribusi pengeluaran">
         <CategoryBreakdown rows={rows} />
-      </Section>
+      </ContentSection>
       <ExportButton
         rows={rows}
         name={`kategori-${month}`}
@@ -817,15 +806,15 @@ export function CustomReportPage() {
         </CardContent>
       </Card>
       <Summary transactions={rows} />
-      <Section title="Analisis pengeluaran">
+      <ContentSection title="Analisis pengeluaran">
         <CategoryBreakdown rows={rows} />
-      </Section>
-      <Section title={`${rows.length} transaksi ditemukan`}>
+      </ContentSection>
+      <ContentSection title={`${rows.length} transaksi ditemukan`}>
         <TransactionList
           transactions={rows}
           emptyTitle="Tidak ada transaksi yang sesuai"
         />
-      </Section>
+      </ContentSection>
       <ExportButton
         rows={rows}
         name="laporan-cashflowy"

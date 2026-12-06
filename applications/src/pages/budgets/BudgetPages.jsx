@@ -27,6 +27,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DatePicker } from "@/components/ui/date-picker";
 import { Card, CardContent } from "@/components/ui/card";
+import { ContentSection } from "@/components/ContentSection";
 import {
   BrandHeader,
   CategoryIcon,
@@ -94,20 +95,6 @@ const statusOf = (budget, spent) =>
     : percent(spent, budget.amount) >= (budget.alertThreshold || 80)
       ? "Mendekati batas"
       : "Aman";
-
-function Section({ title, children, action }) {
-  return (
-    <section className="space-y-3">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="border-l-4 border-orange-400 pl-2.5 text-base font-bold">
-          {title}
-        </h2>
-        {action}
-      </div>
-      {children}
-    </section>
-  );
-}
 
 function BudgetLinks() {
   return (
@@ -290,7 +277,7 @@ export function BudgetOverviewPage() {
         yang mencakup bulan terpilih.
       </p>
       <UsageSummary budgets={rows} transactions={transactions} />
-      <Section title="Budget per kategori">
+      <ContentSection compactHeader title="Budget per kategori">
         {rows.length ? (
           <div className="space-y-2">
             {rows.map((budget) => (
@@ -315,7 +302,7 @@ export function BudgetOverviewPage() {
             }
           />
         )}
-      </Section>
+      </ContentSection>
       <BudgetLinks />
     </div>
   );
@@ -696,7 +683,8 @@ export function BudgetHistoryPage() {
                 (period.periodKey || period.month),
           );
           return (
-            <Section
+            <ContentSection
+              compactHeader
               title={budgetPeriodLabel(period)}
               key={`${period.periodType || "monthly"}:${period.periodKey || period.month}`}
             >
@@ -709,7 +697,7 @@ export function BudgetHistoryPage() {
                   />
                 ))}
               </div>
-            </Section>
+            </ContentSection>
           );
         })
       ) : (
@@ -820,16 +808,17 @@ export function BudgetCalendarPage() {
         </CardContent>
       </Card>
       {selected && (
-        <Section
+        <ContentSection
+          compactHeader
           title={`Transaksi ${new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "long" }).format(new Date(`${selected}T12:00:00`))}`}
         >
           <TransactionList
             transactions={dayRows}
             emptyTitle="Tidak ada transaksi pada tanggal ini"
           />
-        </Section>
+        </ContentSection>
       )}
-      <Section title="Budget bulan ini">
+      <ContentSection compactHeader title="Budget bulan ini">
         {rows.length ? (
           rows.map((budget) => (
             <BudgetRow
@@ -844,7 +833,7 @@ export function BudgetCalendarPage() {
             description="Pilih bulan lain atau tambahkan budget baru."
           />
         )}
-      </Section>
+      </ContentSection>
     </div>
   );
 }
@@ -1309,7 +1298,8 @@ export function BudgetTemplatesPage() {
           {failure}
         </p>
       )}
-      <Section
+      <ContentSection
+        compactHeader
         title="Template saya"
         action={
           <Button
@@ -1339,8 +1329,8 @@ export function BudgetTemplatesPage() {
             sendiri.
           </p>
         )}
-      </Section>
-      <Section title="Katalog sistem">
+      </ContentSection>
+      <ContentSection compactHeader title="Katalog sistem">
         {systemTemplates.length ? (
           systemTemplates.map((template) => card(template, false))
         ) : (
@@ -1349,7 +1339,7 @@ export function BudgetTemplatesPage() {
             description="Template sistem akan muncul setelah katalog disiapkan oleh administrator."
           />
         )}
-      </Section>
+      </ContentSection>
       <Button asChild variant="outline" className="w-full">
         <Link to="/budgets/new">
           <Plus className="size-4" />
