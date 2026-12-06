@@ -1,125 +1,45 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function owns(uid) {
-      return request.auth != null && request.auth.uid == uid;
+    match /apps/cashflowy {
+      function entitled() {
+        return request.auth != null
+          && 'privatestackApps' in request.auth.token
+          && request.auth.token.privatestackApps is map
+          && 'cashflowy' in request.auth.token.privatestackApps
+          && request.auth.token.privatestackApps.cashflowy == true;
+      }
+      function owns(uid) {
+        return entitled() && request.auth.uid == uid;
+      }
+      match /users/{uid} {
+        allow get: if owns(uid);
+        allow list, write: if false;
+
+        match /{collectionName}/{id} {
+          allow read: if owns(uid)
+            && collectionName in ['wallets', 'transactions', 'categories', 'budgets',
+              'budgetTemplates', 'savingGoals', 'notifications', 'monthlySummaries',
+              'settings', 'budgetSettings']
+            && (collectionName != 'settings' || id == 'general')
+            && (collectionName != 'budgetSettings' || id == 'default');
+          // cashflowyCommand validates and commits every mutation atomically.
+          allow write: if false;
+        }
+        match /savingGoals/{goalId}/goalContributions/{contributionId} {
+          allow read: if owns(uid);
+          allow write: if false;
+        }
+      }
+      match /systemBudgetTemplates/{templateId} {
+        allow read: if entitled();
+        allow write: if false;
+      }
+      match /{document=**} {
+        allow read, write: if false;
+      }
     }
-    function positiveMoney(value) {
-      return value is int && value > 0 && value <= 9000000000000;
-    }
-    function nonnegativeMoney(value) {
-      return value is int && value >= 0 && value <= 9000000000000;
-    }
-    function requiredText(value, maximum) {
-      return value is string && value.size() > 0 && value.size() <= maximum
-        && value.matches('.*[^\\s].*');
-    }
-    function optionalText(data, field, maximum) {
-      return !(field in data) || (data[field] is string && data[field].size() <= maximum);
-    }
-    function optionalBool(data, field) {
-      return !(field in data) || data[field] is bool;
-    }
-    function optionalRange(data, field, minimum, maximum) {
-      return !(field in data) || (data[field] is number && data[field] >= minimum && data[field] <= maximum);
-    }
-    function validCategory(value) {
-      return value in ['food', 'transport', 'shopping', 'bills', 'home', 'health',
-        'education', 'salary', 'freelance', 'investment', 'gift', 'transfer', 'other'];
-    }
-    function serverTime(data) {
-      return data.updatedAt is timestamp && data.updatedAt == request.time;
-    }
-    function walletExists(uid, id) {
-      return id is string && id.size() > 0 && id.size() <= 120
-        && !id.matches('.*[/].*')
-        && exists(/databases/$(database)/documents/users/$(uid)/wallets/$(id));
-    }
-    function validTransaction(uid, data) {
-      return data.keys().hasAll(['name', 'type', 'amount', 'date', 'categoryId', 'walletId', 'note', 'updatedAt'])
-        && data.keys().hasOnly(['name', 'type', 'amount', 'date', 'categoryId', 'walletId', 'toWalletId', 'note', 'updatedAt'])
-        && requiredText(data.name, 100)
-        && data.type in ['income', 'expense', 'transfer']
-        && positiveMoney(data.amount)
-        && data.date is string && data.date.size() <= 40
-        && data.date.matches('^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])(T.*)?$')
-        && validCategory(data.categoryId)
-        && data.note is string && data.note.size() <= 500
-        && walletExists(uid, data.walletId)
-        && optionalText(data, 'toWalletId', 120)
-        && (data.type != 'transfer' || (walletExists(uid, data.toWalletId) && data.toWalletId != data.walletId))
-        && serverTime(data);
-    }
-    function validWallet(data) {
-      return data.keys().hasAll(['name', 'openingBalance', 'color', 'kind', 'updatedAt'])
-        && data.keys().hasOnly(['name', 'openingBalance', 'color', 'kind', 'updatedAt'])
-        && requiredText(data.name, 80)
-        && data.openingBalance is int && data.openingBalance >= -9000000000000 && data.openingBalance <= 9000000000000
-        && data.color is string && data.color.size() <= 40
-        && data.kind in ['cash', 'bank', 'ewallet']
-        && serverTime(data);
-    }
-    function validBudget(data) {
-      return data.keys().hasAll(['name', 'categoryId', 'amount', 'month', 'alertThreshold', 'notifications', 'updatedAt'])
-        && data.keys().hasOnly(['name', 'categoryId', 'amount', 'month', 'alertThreshold', 'notifications', 'updatedAt'])
-        && requiredText(data.name, 100) && validCategory(data.categoryId)
-        && positiveMoney(data.amount)
-        && data.month is string && data.month.matches('^[0-9]{4}-(0[1-9]|1[0-2])$')
-        && data.alertThreshold is number && data.alertThreshold >= 1 && data.alertThreshold <= 100
-        && data.notifications is bool && serverTime(data);
-    }
-    function validGoal(data) {
-      return data.keys().hasAll(['name', 'target', 'saved', 'emoji', 'updatedAt'])
-        && data.keys().hasOnly(['name', 'target', 'saved', 'emoji', 'deadline', 'updatedAt'])
-        && requiredText(data.name, 100)
-        && positiveMoney(data.target) && nonnegativeMoney(data.saved)
-        && data.emoji is string && data.emoji.size() <= 16
-        && optionalText(data, 'deadline', 40)
-        && serverTime(data);
-    }
-    function validProfile(data) {
-      return data.keys().hasOnly(['name', 'currency', 'notifications', 'budgetPeriod',
-          'budgetAlertThreshold', 'budgetMonthlySummary', 'budgetThreshold',
-          'budgetNotifications', 'budgetRollover', 'budgetCategory', 'budgetMethod',
-          'budgetOverAlert', 'budgetSummary', 'budgetMax', 'budgetTolerance', 'budgetLock', 'updatedAt'])
-        && optionalText(data, 'name', 100)
-        && (!('currency' in data) || data.currency == 'IDR')
-        && optionalBool(data, 'notifications')
-        && optionalText(data, 'budgetPeriod', 20)
-        && optionalText(data, 'budgetCategory', 40)
-        && optionalText(data, 'budgetMethod', 40)
-        && optionalRange(data, 'budgetAlertThreshold', 1, 100)
-        && optionalRange(data, 'budgetThreshold', 1, 100)
-        && optionalRange(data, 'budgetTolerance', 0, 100)
-        && (!('budgetMax' in data) || nonnegativeMoney(data.budgetMax))
-        && optionalBool(data, 'budgetMonthlySummary')
-        && optionalBool(data, 'budgetNotifications')
-        && optionalBool(data, 'budgetRollover')
-        && optionalBool(data, 'budgetOverAlert')
-        && optionalBool(data, 'budgetSummary')
-        && optionalBool(data, 'budgetLock')
-        && serverTime(data);
-    }
-    match /users/{uid}/transactions/{id} {
-      allow read, delete: if owns(uid);
-      allow create, update: if owns(uid) && id.size() <= 120 && validTransaction(uid, request.resource.data);
-    }
-    match /users/{uid}/wallets/{id} {
-      allow read, delete: if owns(uid);
-      allow create, update: if owns(uid) && id.size() <= 120 && validWallet(request.resource.data);
-    }
-    match /users/{uid}/budgets/{id} {
-      allow read, delete: if owns(uid);
-      allow create, update: if owns(uid) && id.size() <= 120 && validBudget(request.resource.data);
-    }
-    match /users/{uid}/goals/{id} {
-      allow read, delete: if owns(uid);
-      allow create, update: if owns(uid) && id.size() <= 120 && validGoal(request.resource.data);
-    }
-    match /users/{uid}/profile/{id} {
-      allow read, delete: if owns(uid) && id == 'settings';
-      allow create, update: if owns(uid) && id == 'settings' && validProfile(request.resource.data);
-    }
+
     match /{document=**} {
       allow read, write: if false;
     }
