@@ -1,0 +1,141 @@
+{
+  "checkedAt": "2026-12-05T02:10:31.615Z",
+  "projectId": "privatestack-prod",
+  "displayName": "TownHall",
+  "rootCollectionIds": [],
+  "cashflowyCollectionIds": [],
+  "rootHasMore": false,
+  "cashflowyHasMore": false,
+  "productionWrites": 0,
+  "deployments": 0,
+  "localVerifiedAt": "2026-12-05T17:54:42.325Z",
+  "localValidation": {
+    "frontendTests": {
+      "passed": 168,
+      "files": 21
+    },
+    "backendUnitTests": {
+      "passed": 10
+    },
+    "canonicalRulesTests": {
+      "passed": 45
+    },
+    "sharedRulesTests": {
+      "passed": 14
+    },
+    "callableSdkTests": {
+      "passed": 5,
+      "finalSessionPreconditionRetest": "passed"
+    },
+    "backendDatabaseTests": {
+      "passed": 20
+    },
+    "totalDistinctTests": 262,
+    "lint": "passed",
+    "build": {
+      "status": "passed",
+      "seconds": 13.07
+    },
+    "mobileQa": {
+      "width": 320,
+      "pages": [
+        "budget templates",
+        "budget periods",
+        "categories",
+        "goal contributions",
+        "notifications"
+      ],
+      "horizontalOverflow": false
+    },
+    "targetFunctionsRuntime": "nodejs22",
+    "emulatorHostRuntime": "Node.js 24.18.1",
+    "sharedRulesPreserved": true,
+    "previewAndEmulatorPortsReleased": true
+  },
+  "cloudActivation": {
+    "deployed": false,
+    "billingChanged": false,
+    "systemCatalogSeededInProduction": false,
+    "userProductionDataCreated": false,
+    "pending": [
+      "approval for backend/rules/index deployment",
+      "billing approval for Cloud Functions Blaze requirement",
+      "production Authentication/entitlement provisioning",
+      "reviewed administrator catalog seed"
+    ]
+  },
+  "files": {
+    "created": [
+      "applications/functions/README.md",
+      "applications/functions/package-lock.json",
+      "applications/functions/package.json",
+      "applications/functions/scripts/seed-system-templates.js",
+      "applications/functions/src/defaults.js",
+      "applications/functions/src/domain.js",
+      "applications/functions/src/index.js",
+      "applications/functions/src/seeding.js",
+      "applications/functions/src/service.js",
+      "applications/functions/test/domain.test.js",
+      "applications/functions/test/emulator.test.js",
+      "applications/src/helpers/budget-period.js",
+      "applications/src/helpers/budget-period.test.js",
+      "applications/src/helpers/finance-v1.test.js",
+      "applications/src/lib/firebase/functions.js",
+      "applications/src/pages/categories/CategoriesPage.jsx",
+      "applications/src/pages/goals/GoalContributions.jsx",
+      "applications/src/pages/goals/GoalContributions.test.jsx",
+      "applications/src/pages/notifications/NotificationsPage.test.jsx",
+      "applications/src/services/firestore/adapters.js",
+      "applications/src/services/firestore/adapters.test.js",
+      "applications/src/services/firestore/catalog.service.js",
+      "applications/src/services/firestore/command.js",
+      "applications/src/services/firestore/command.test.js",
+      "applications/src/services/firestore/contributions.service.js",
+      "applications/src/services/firestore/queries.js",
+      "applications/src/services/firestore/reports.service.js",
+      "applications/tests/callable.integration.test.js",
+      "applications/vitest.database.config.js",
+      "documentations/FIRESTORE_IMPLEMENTATION.md",
+      "documentations/FIRESTORE_SCHEMA.md",
+      "documentations/UI_DATABASE_MAPPING.md",
+      "documentations/firestore-v1-contract.md",
+      "documentations/firestore-v1-verification.json"
+    ],
+    "modified": [
+      "README.md",
+      "applications/README.md",
+      "applications/firebase.json",
+      "applications/firebase/README.md",
+      "applications/firebase/firestore.indexes.json",
+      "applications/firebase/firestore.rules",
+      "applications/firebase/privatestack/firestore.indexes.json",
+      "applications/firebase/privatestack/firestore.rules",
+      "applications/package.json",
+      "applications/src/components/providers/AuthProvider.jsx",
+      "applications/src/components/shared.jsx",
+      "applications/src/constants/schemas.js",
+      "applications/src/helpers/finance.js",
+      "applications/src/hooks/useFinance.js",
+      "applications/src/hooks/useFinance.test.jsx",
+      "applications/src/layouts/MobileShell.jsx",
+      "applications/src/pages/budgets/BudgetPages.jsx",
+      "applications/src/pages/budgets/BudgetPages.test.jsx",
+      "applications/src/pages/goals/GoalPages.jsx",
+      "applications/src/pages/notifications/NotificationsPage.jsx",
+      "applications/src/pages/reports/ReportPages.jsx",
+      "applications/src/pages/transactions/TransactionPages.jsx",
+      "applications/src/pages/wallets/WalletPages.jsx",
+      "applications/src/routes/index.jsx",
+      "applications/src/services/firestore/budgets.service.js",
+      "applications/src/services/firestore/goals.service.js",
+      "applications/src/services/firestore/records.js",
+      "applications/src/services/firestore/records.namespace.test.js",
+      "applications/src/services/firestore/transactions.service.js",
+      "applications/tests/firestore.rules.test.js",
+      "applications/tests/privatestack.rules.test.js",
+      "applications/vite.config.js",
+      "documentations/README.md",
+      "documentations/firebase.md"
+    ]
+  }
+}
