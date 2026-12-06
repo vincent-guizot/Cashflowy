@@ -8,6 +8,7 @@ Gunakan Node.js 22.12+ atau 24 LTS dengan npm.
 
 ```sh
 npm ci
+npm --prefix functions ci
 npm run dev
 npm run build
 npm run preview
@@ -61,10 +62,12 @@ Salin `.env.example` ke `.env.local`, isi konfigurasi proyek milik Anda,
 lalu restart Vite. File environment lokal diabaikan Git. Konfigurasi hardcoded
 dan nama variabel template lama sudah tidak digunakan.
 
-Penyimpanan hanya aktif setelah konfigurasi lengkap dan pengguna masuk.
-Data tersimpan per pengguna di `users/{uid}/...`. Firestore memakai cache
-persisten browser; sinkronisasi tetap bergantung pada koneksi. Operasi tulis
-belum melaporkan keberhasilan server selama masih menunggu sinkronisasi.
+Penyimpanan aktif setelah konfigurasi lengkap, pengguna memiliki izin Cashflowy,
+dan backend menerima inisialisasi akun. Data berada di
+`apps/cashflowy/users/{uid}/...`. Pembacaan memakai SDK Firestore; seluruh
+penulisan melalui callable `cashflowyCommand`. Backend mengubah ledger, saldo,
+budget, dan ringkasan dalam transaksi atomik. Keberhasilan ditampilkan setelah
+backend mengonfirmasi commit; operasi keuangan memerlukan koneksi.
 
 Panduan lengkap dan perintah pengujian emulator ada di
 [documentations/firebase.md](../documentations/firebase.md).
@@ -74,6 +77,10 @@ Panduan lengkap dan perintah pengujian emulator ada di
 `npm test` menjalankan tes UI dan logika dalam jsdom, tanpa menghubungi
 Firebase produksi. Untuk pengujian otorisasi, jalankan `npm run test:rules`;
 perintah ini membutuhkan Java 21+ dan mengunduh emulator resmi saat pertama kali.
+
+`npm run test:backend` menjalankan unit backend. `npm run test:database`
+menjalankan Auth, Firestore, Functions, rules, dan pengujian transaksi nyata
+di project lokal `demo-cashflowy`, kemudian menghentikan emulator.
 
 Halaman formulir menggunakan React Hook Form + Zod. Redux menyimpan state UI;
 TanStack Query menangani cache dan invalidasi data setelah perubahan berhasil.

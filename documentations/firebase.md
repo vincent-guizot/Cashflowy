@@ -1,76 +1,47 @@
 # Firebase dan Firestore
 
-## Konfigurasi
+## TownHall
 
-1. Buat proyek Firebase milik Anda dan daftarkan aplikasi web.
-2. Aktifkan Authentication: Email/Password, dan Google atau Apple bila digunakan.
-3. Buat database Cloud Firestore dan pilih lokasi yang sesuai pengguna.
-4. Salin `applications/.env.example` menjadi `applications/.env.local`.
-5. Isi seluruh variabel `VITE_FIREBASE_*` dengan konfigurasi aplikasi web Firebase.
-6. Tambahkan domain pengembangan/produksi ke authorized domains Firebase Auth.
-7. Terapkan rules dan indeks ke proyek tujuan, lalu restart Vite.
+Proyek Firebase menggunakan nama tampilan **TownHall**, project ID **privatestack-prod**, dan database **(default)** Native Standard di **asia-southeast2** (Jakarta). Project ID tetap setelah penggantian nama. Cashflowy Web App ID: 1:977288721315:web:48b5f5023b19f6dfb8e016.
 
-Variabel yang digunakan: `API_KEY`, `AUTH_DOMAIN`, `PROJECT_ID`,
-`STORAGE_BUCKET`, `MESSAGING_SENDER_ID`, dan `APP_ID`, masing-masing dengan
-prefix `VITE_FIREBASE_`. Nilai VITE merupakan konfigurasi klien dan masuk ke
-bundle browser; jangan menyimpan private key service account di sini.
+Konfigurasi SDK nyata tersedia pada applications/.env.local yang diabaikan Git. Tidak ada service account key di aplikasi. Storage opsional dan belum diprovisikan pada setup ini.
 
-Aplikasi tidak menginisialisasi Firebase ketika konfigurasi tidak lengkap.
-Tampilan tetap dapat dijelajahi, tetapi login dan penulisan data dinonaktifkan.
+## Fondasi V1
 
-## Struktur data
+- [Skema, tipe field, rumus, dan indeks](FIRESTORE_SCHEMA.md).
+- [Pemetaan 45 aset desain + 5 state UI ke database](UI_DATABASE_MAPPING.md).
+- [Laporan implementasi dan batas operasional](FIRESTORE_IMPLEMENTATION.md).
 
-```text
-users/{uid}/
-├── transactions/{id}
-├── wallets/{id}
-├── budgets/{id}
-├── goals/{id}
-└── profile/settings
-```
+Cashflowy memakai root logis users dan systemBudgetTemplates di bawah apps/cashflowy. Data MouthJournal tetap di apps/mouthjournal. Root users lama tidak dipindahkan atau dihapus otomatis.
 
-Setiap pengguna hanya dapat mengakses path UID miliknya. Rules menolak akses
-anonim, koleksi tidak dikenal, nominal tidak valid, timestamp palsu, referensi
-wallet di luar pengguna, dan transfer ke wallet yang sama.
+Profil berada pada dokumen user, preferensi pada settings/general dan budgetSettings/default. Ledger transactions menyimpan pemasukan, pengeluaran, serta transfer dalam satu koleksi. Goal memakai savingGoals dan goalContributions. Saldo, pemakaian budget, dan monthlySummaries diperbarui backend secara atomik.
 
-Koleksi lama `incomes` di root tidak dimigrasikan otomatis. Implementasi ini
-menggunakan model per pengguna yang baru.
+## Otorisasi dan backend
 
-## Emulator lokal
+Semua baca memerlukan UID pemilik dan claim privatestackApps.cashflowy=true; client tidak dapat memberi claim sendiri. Seluruh write Cashflowy ditolak rules dan menggunakan callable **cashflowyCommand**, region asia-southeast2. Backend memvalidasi payload, referensi, nominal rupiah bulat, idempotency requestId, serta perubahan agregat. Pengguna yang belum memiliki izin menerima error; data demo tidak menggantikan data akun yang gagal dimuat.
 
-Gunakan project ID `demo-cashflowy` pada konfigurasi environment lokal dan
-set `VITE_USE_FIREBASE_EMULATORS=true`. Variabel lain tetap harus terisi untuk
-menginisialisasi SDK. Emulator hanya dihubungkan saat Vite berjalan dalam mode dev.
+Kedua firebase.json menunjuk firebase/privatestack/firestore.rules dan firestore.indexes.json. Salinan pada kedua repository harus identik agar deployment database bersama mempertahankan kedua aplikasi. Blok MouthJournal dipertahankan.
 
-Dari `applications/`, jalankan:
+## Pemeriksaan lokal
+
+Dari applications/:
 
 ```sh
-npx firebase emulators:start --only auth,firestore --project demo-cashflowy
+npm ci
+npm --prefix functions ci
+npm run lint
+npm test
+npm run build
+npm run test:backend
+npm run test:database
 ```
 
-Pada terminal lain, jalankan `npm run dev`. Akun/data emulator terpisah dari
-produksi dan tidak dipertahankan otomatis setelah emulator dihentikan.
+.env.test menjaga tes frontend tetap offline meski .env.local nyata tersedia. test:database memerlukan Java 21+, menggunakan project demo-cashflowy serta emulator Auth/Firestore/Functions loopback, kemudian menghentikannya. test:rules tersedia untuk pemeriksaan rules Firestore saja. Target runtime functions adalah Node.js22; emulator memakai Node yang terpasang pada host dan memberi peringatan jika berbeda.
 
-Untuk tes rules otomatis (Java 21+):
+Seed sistem dipisahkan dari initialize pengguna. Runner functions/scripts/seed-system-templates.js hanya menerima demo-* dan Firestore emulator loopback. Secara default ia dry-run; --apply membuat tujuh katalog yang belum ada tanpa mengganti perubahan pengguna. Initialize menambahkan profil, kategori dan preferensi yang belum ada; wallet awal tetap dipilih melalui Setup.
 
-```sh
-npm run test:rules
-```
+## Status produksi
 
-Tes menggunakan project ID demo, membuka emulator Firestore, menjalankan tes,
-lalu menghentikannya. Pengunduhan emulator pertama kali memerlukan internet.
+Implementasi ini tidak men-deploy rules, indeks, atau callable, tidak menghubungkan billing, serta tidak mengisi data produksi. Resource TownHall yang sudah dibuat tetap dipakai. Snapshot metadata awal ada di firestore-v1-verification.json.
 
-## Penerapan rules
-
-Rules tersedia di `applications/firebase/firestore.rules`; indeks berada di
-`firestore.indexes.json`. Daftar composite index masih kosong karena query
-saat ini hanya melakukan pembacaan koleksi per pengguna.
-
-Setelah memeriksa proyek tujuan dan login Firebase CLI, penerapan manual dari
-`applications/` menggunakan:
-
-```sh
-npx firebase deploy --only firestore:rules,firestore:indexes --project PROJECT_ID_ANDA
-```
-
-Pengerjaan lokal ini tidak menerapkan rules maupun membuat proyek cloud.
+Pengaktifan produksi memerlukan persetujuan deploy backend/rules/index, provider Authentication, alur pemberian entitlement tepercaya, dan seed katalog administrator yang ditinjau. Deployment Cloud Functions memerlukan paket Blaze; perubahan billing harus disetujui pemilik terlebih dahulu. Tidak ada upgrade paket dilakukan. Lihat [dokumentasi Firebase](https://firebase.google.com/docs/functions/get-started).

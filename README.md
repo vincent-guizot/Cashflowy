@@ -23,9 +23,9 @@ npm ci
 npm run dev
 ```
 
-Buka alamat lokal yang dicetak Vite. Tanpa konfigurasi Firebase, halaman dapat
-dijelajahi dengan keadaan kosong yang sebenarnya. Login dan penyimpanan
-dinonaktifkan; aplikasi tidak menggunakan akun atau data contoh secara diam-diam.
+Buka `http://127.0.0.1:5575`. Saat belum masuk, halaman menampilkan data demo
+baca saja untuk pratinjau. Akun yang sudah masuk memakai datanya sendiri;
+data kosong dan kegagalan layanan tetap ditampilkan apa adanya.
 
 Untuk mengaktifkan akun dan data, salin `applications/.env.example` ke
 `applications/.env.local` dan ikuti [panduan Firebase](documentations/firebase.md).
@@ -46,6 +46,9 @@ dan navigasi bawah tetap berada di dalam shell.
 - [Arsitektur dan pembagian tanggung jawab](documentations/architecture.md)
 - [Pemetaan mockup ke rute](documentations/screen-map.md)
 - [Konfigurasi Firebase dan emulator](documentations/firebase.md)
+- [Skema Firestore V1 dan konsistensi keuangan](documentations/FIRESTORE_SCHEMA.md)
+- [Pemetaan UI ke database](documentations/UI_DATABASE_MAPPING.md)
+- [Implementasi dan pemeriksaan V1](documentations/FIRESTORE_IMPLEMENTATION.md)
 - [Inventaris desain](designs/README.md)
 
 Implementasi saat ini adalah aplikasi web React dengan tampilan mobile.

@@ -1,7 +1,10 @@
 # Firebase
 
 Folder ini menyimpan Firestore Security Rules dan konfigurasi indeks.
-Rules membatasi data berdasarkan UID dan memvalidasi nilai sebelum diterima.
+Rules membatasi pembacaan berdasarkan UID dan izin aplikasi. Penulisan Cashflowy
+oleh client ditolak; schema serta perubahan saldo divalidasi backend tepercaya
+di `../functions/`. Rules gabungan pada `privatestack/` mempertahankan akses
+MouthJournal dan menjadi sumber deployment untuk database TownHall bersama.
 Konfigurasi emulator berada di `../firebase.json`.
 
 Lihat [panduan Firebase](../../documentations/firebase.md) untuk setup,

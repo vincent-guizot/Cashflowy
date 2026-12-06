@@ -1,0 +1,76 @@
+{
+  "verifiedAt": "2026-12-05T01:39:13.097Z",
+  "account": "vincentguizot128@gmail.com",
+  "project": {
+    "displayName": "TownHall",
+    "projectId": "privatestack-prod",
+    "projectNumber": "977288721315",
+    "url": "https://console.firebase.google.com/project/privatestack-prod/overview",
+    "cloudDisplayName": "TownHall"
+  },
+  "applications": [
+    {
+      "name": "MouthJournal",
+      "platform": "ANDROID",
+      "appId": "1:977288721315:android:f567c1c1516ea4d3b8e016",
+      "state": "ACTIVE",
+      "packageName": "com.mouthjournal.app"
+    },
+    {
+      "name": "MouthJournal",
+      "platform": "IOS",
+      "appId": "1:977288721315:ios:0a3f491eea667d3fb8e016",
+      "state": "ACTIVE",
+      "bundleId": "com.mouthjournal.app"
+    },
+    {
+      "name": "MouthJournal",
+      "platform": "WEB",
+      "appId": "1:977288721315:web:295cdb23dbf124ffb8e016",
+      "state": "ACTIVE"
+    },
+    {
+      "name": "Cashflowy",
+      "platform": "WEB",
+      "appId": "1:977288721315:web:48b5f5023b19f6dfb8e016",
+      "state": "ACTIVE"
+    }
+  ],
+  "firestore": {
+    "databaseId": "(default)",
+    "location": "asia-southeast2",
+    "type": "FIRESTORE_NATIVE",
+    "edition": "STANDARD",
+    "freeTier": true,
+    "createTime": "2026-12-05T01:31:19.255288Z"
+  },
+  "billing": {
+    "enabled": false,
+    "accountAttached": false
+  },
+  "security": {
+    "productionRulesReleaseCount": 0,
+    "rulesDeployed": false,
+    "indexesDeployed": false
+  },
+  "productionDataWrites": 0,
+  "localValidation": {
+    "cashflowy": {
+      "lint": "passed",
+      "tests": 128,
+      "firestoreRulesTests": 39,
+      "build": "passed"
+    },
+    "mouthjournal": {
+      "lint": "passed",
+      "typeCheck": "passed",
+      "unitTests": 119,
+      "emulatorTests": 74
+    },
+    "sdkInitialization": "passed without production data reads/writes",
+    "nativeConfigIdentifiers": "verified",
+    "sharedRuleCopies": "identical",
+    "emulatorCleanup": "verified"
+  },
+  "projectDisplayNameVerifiedAt": "2026-12-05T01:59:53.747Z"
+}
