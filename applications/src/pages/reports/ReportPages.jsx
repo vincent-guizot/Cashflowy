@@ -1,10 +1,13 @@
-import { createElement, useState } from "react";
+import { createElement, useId, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowDownLeft,
   ArrowUpRight,
   BarChart3,
   Download,
+  FileSpreadsheet,
+  FileText,
+  Table2,
   SlidersHorizontal,
 } from "lucide-react";
 import {
@@ -25,6 +28,11 @@ import {
 import { Button } from "@/components/ui/button";
 import { DatePicker } from "@/components/ui/date-picker";
 import { Card, CardContent } from "@/components/ui/card";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { ContentSection } from "@/components/ContentSection";
 import {
   CategoryIcon,
@@ -132,30 +140,37 @@ function Summary({ transactions }) {
   );
 }
 
-function ExportButton({
-  rows,
-  name,
-  title = "Laporan keuangan",
-  label = "Ekspor",
-  fullWidth = false,
-}) {
-  const [format, setFormat] = useState("csv");
+const downloadFormats = [
+  {
+    label: "PDF",
+    detail: "Untuk dibaca, dibagikan, atau dicetak.",
+    icon: FileText,
+    download: exportReportPdf,
+  },
+  {
+    label: "Excel",
+    detail: "Untuk mengedit dan menghitung data di spreadsheet.",
+    icon: FileSpreadsheet,
+    download: exportReportExcel,
+  },
+  {
+    label: "CSV",
+    detail: "Untuk mengimpor data ke aplikasi lain.",
+    icon: Table2,
+    download: exportReportCsv,
+  },
+];
+
+function ExportButton({ rows, name, title = "Laporan keuangan" }) {
+  const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
-  const formatLabel = { csv: "CSV", pdf: "PDF", xlsx: "Excel" }[format];
-  const handleExport = async () => {
+  const headingId = useId();
+  const handleExport = async (download) => {
     if (!rows.length || busy) return;
-    if (format === "csv") {
-      try {
-        exportReportCsv(rows, name);
-      } catch (error) {
-        toast.error(`Ekspor gagal: ${error.message}`);
-      }
-      return;
-    }
+    setOpen(false);
     setBusy(true);
     try {
-      if (format === "pdf") await exportReportPdf(rows, name, title);
-      else await exportReportExcel(rows, name, title);
+      await download(rows, name, title);
     } catch (error) {
       toast.error(`Ekspor gagal: ${error.message}`);
     } finally {
@@ -163,30 +178,55 @@ function ExportButton({
     }
   };
   return (
-    <div className={`flex items-center gap-2 ${fullWidth ? "w-full" : ""}`}>
-      <select
-        aria-label="Format ekspor"
-        className="form-select h-9 w-22 shrink-0 py-1 text-xs"
-        value={format}
-        onChange={(event) => setFormat(event.target.value)}
-        disabled={busy}
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button
+          type="button"
+          variant="outline"
+          className="w-full justify-center rounded-sm min-[420px]:w-auto"
+          disabled={!rows.length || busy}
+          aria-busy={busy}
+        >
+          <Download className="size-4" aria-hidden="true" />
+          {busy ? "Menyiapkan…" : "Unduh laporan"}
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent
+        aria-labelledby={headingId}
+        className="space-y-2 overflow-y-auto rounded-xl bg-white p-3"
       >
-        <option value="csv">CSV</option>
-        <option value="pdf">PDF</option>
-        <option value="xlsx">Excel</option>
-      </select>
-      <Button
-        variant="outline"
-        size="sm"
-        className={fullWidth ? "flex-1" : ""}
-        disabled={!rows.length || busy}
-        aria-busy={busy}
-        onClick={handleExport}
-      >
-        <Download className="size-4" />{" "}
-        {busy ? "Menyiapkan…" : `${label} ${formatLabel}`}
-      </Button>
-    </div>
+        <div className="px-1 pt-1">
+          <p id={headingId} className="text-sm font-bold">
+            Pilih format unduhan
+          </p>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            Berisi transaksi sesuai periode dan filter aktif.
+          </p>
+        </div>
+        {downloadFormats.map(({ label, detail, icon: Icon, download }) => (
+          <Button
+            key={label}
+            type="button"
+            variant="ghost"
+            aria-label={`Unduh ${label}`}
+            aria-describedby={`${headingId}-${label}`}
+            className="h-auto min-h-12 w-full justify-start gap-3 rounded-lg px-3 py-2 text-left whitespace-normal"
+            onClick={() => handleExport(download)}
+          >
+            <Icon className="size-5 text-primary" aria-hidden="true" />
+            <span className="min-w-0">
+              <span className="block font-semibold">{label}</span>
+              <span
+                id={`${headingId}-${label}`}
+                className="block text-xs text-muted-foreground"
+              >
+                {detail}
+              </span>
+            </span>
+          </Button>
+        ))}
+      </PopoverContent>
+    </Popover>
   );
 }
 
@@ -461,9 +501,7 @@ function TransactionReport({ type }) {
         />
         <StatCard label="Jumlah transaksi" value={`${rows.length} transaksi`} />
       </div>
-      <ContentSection
-        title={income ? "Tren pemasukan" : "Tren pengeluaran"}
-      >
+      <ContentSection title={income ? "Tren pemasukan" : "Tren pengeluaran"}>
         <TrendChart
           transactions={transactions.filter((row) => row.type === type)}
           month={month}
@@ -819,8 +857,6 @@ export function CustomReportPage() {
         rows={rows}
         name="laporan-cashflowy"
         title={`Laporan kustom ${applied.start} — ${applied.end}`}
-        label="Ekspor laporan"
-        fullWidth
       />
     </div>
   );

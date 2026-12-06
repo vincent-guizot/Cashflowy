@@ -80,7 +80,9 @@ describe("rapor berdasarkan transaksi nyata", () => {
     expect(
       screen.getByText("Belum ada distribusi kategori"),
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Ekspor CSV" })).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: "Unduh laporan" }),
+    ).toBeDisabled();
     fireEvent.change(screen.getByLabelText("Periode laporan"), {
       target: { value: "2020-01" },
     });
@@ -156,9 +158,14 @@ describe("rapor berdasarkan transaksi nyata", () => {
       screen.getByRole("button", { name: "31 Januari 2024", exact: true }),
     );
     await user.click(screen.getByRole("button", { name: "Tampilkan laporan" }));
-    await user.click(
-      screen.getByRole("button", { name: "Ekspor laporan CSV" }),
-    );
+    await user.click(screen.getByRole("button", { name: "Unduh laporan" }));
+    expect(
+      screen.getByRole("button", { name: "Unduh PDF" }),
+    ).toHaveAccessibleDescription(/dibaca, dibagikan, atau dicetak/);
+    expect(
+      screen.getByRole("button", { name: "Unduh Excel" }),
+    ).toHaveAccessibleDescription(/mengedit dan menghitung/);
+    await user.click(screen.getByRole("button", { name: "Unduh CSV" }));
     expect(create).toHaveBeenCalledTimes(1);
     const csv = await new Promise((resolve, reject) => {
       const reader = new FileReader();
