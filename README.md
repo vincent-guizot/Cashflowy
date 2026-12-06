@@ -28,7 +28,7 @@ baca saja untuk pratinjau. Akun yang sudah masuk memakai datanya sendiri;
 data kosong dan kegagalan layanan tetap ditampilkan apa adanya.
 
 Untuk mengaktifkan akun dan data, salin `applications/.env.example` ke
-`applications/.env.local` dan ikuti [panduan Firebase](documentations/firebase.md).
+`applications/.env.local` dan ikuti [panduan Firebase](documentations/firebase/README.md).
 
 ## Stack dan tampilan
 
@@ -43,12 +43,12 @@ dan navigasi bawah tetap berada di dalam shell.
 ## Dokumentasi
 
 - [Aplikasi dan perintah pemeriksaan](applications/README.md)
-- [Arsitektur dan pembagian tanggung jawab](documentations/architecture.md)
-- [Pemetaan mockup ke rute](documentations/screen-map.md)
-- [Konfigurasi Firebase dan emulator](documentations/firebase.md)
-- [Skema Firestore V1 dan konsistensi keuangan](documentations/FIRESTORE_SCHEMA.md)
-- [Pemetaan UI ke database](documentations/UI_DATABASE_MAPPING.md)
-- [Implementasi dan pemeriksaan V1](documentations/FIRESTORE_IMPLEMENTATION.md)
+- [Arsitektur dan pembagian tanggung jawab](documentations/application/architecture.md)
+- [Pemetaan mockup ke rute](documentations/application/screen-map.md)
+- [Konfigurasi Firebase dan emulator](documentations/firebase/README.md)
+- [Skema Firestore V1 dan konsistensi keuangan](documentations/firebase/FIRESTORE_SCHEMA.md)
+- [Pemetaan UI ke database](documentations/application/UI_DATABASE_MAPPING.md)
+- [Implementasi dan pemeriksaan V1](documentations/firebase/FIRESTORE_IMPLEMENTATION.md)
 - [Inventaris desain](designs/README.md)
 
 Implementasi saat ini adalah aplikasi web React dengan tampilan mobile.

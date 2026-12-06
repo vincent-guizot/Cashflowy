@@ -58,7 +58,7 @@ yang diperbarui bersama ledger, bukan input client.
   dari client.
 
 Daftar action dan field lengkap tersedia di
-[`firestore-v1-contract.md`](../../documentations/firestore-v1-contract.md).
+[`firestore-v1-contract.md`](../../../../documentations/firebase/firestore-v1-contract.md).
 
 ## Pengujian
 
@@ -73,7 +73,7 @@ Tes unit memeriksa validasi, batas integer, periode, dan boundary callable. Untu
 integrasi Firestore, jalankan dari direktori `applications/`:
 
 ```sh
-firebase emulators:exec --only firestore --project demo-cashflowy "npm --prefix functions run test:emulator"
+firebase emulators:exec --only firestore --project demo-cashflowy "npm --prefix src/firebase/functions run test:emulator"
 ```
 
 Tes integrasi menolak host selain loopback dan hanya memakai `demo-cashflowy`.

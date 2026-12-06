@@ -1,6 +1,6 @@
 # Implementasi Firestore Cashflowy V1
 
-Status: implementasi lokal selesai diverifikasi. Lint dan build akhir lolos; **262 tes** terdiri dari 168 frontend, 10 unit backend, serta 84 rules/database. Pemeriksaan transport expectedUid diulang dan 5/5 lolos. Tidak ada deploy atau pengisian data produksi.
+Verifikasi lokal saat implementasi V1 mencatat **262 tes lulus**, terdiri dari 168 tes frontend, 10 unit backend, dan 84 tes rules/database. Lint dan build lulus. Bagian Struktur file mengikuti susunan sumber saat ini. Hasil pengujian di laporan ini berasal dari tahap V1 awal.
 
 ## Resource dan keputusan arsitektur
 
@@ -13,14 +13,14 @@ Status: implementasi lokal selesai diverifikasi. Lint dan build akhir lolos; **2
   di bawah `apps/cashflowy` pada saat pemeriksaan. Tidak ada produksi yang
   diisi sebagai bagian pengujian.
 - Framework React/Vite, JavaScript, Redux, TanStack Query, dan Firebase SDK
-  yang sudah ada dipertahankan. Backend baru berada di `applications/functions`
+  yang sudah ada dipertahankan. Backend berada di `applications/src/firebase/functions`
   dengan Firebase Admin SDK dan Cloud Functions SDK, runtime Node 22.
 - Callable `cashflowyCommand` berjalan di `asia-southeast2`; emulator Functions
   memakai loopback port 5001. Seluruh mutasi data V1 melewati callable.
 
 Schema lengkap tersedia pada [FIRESTORE_SCHEMA.md](FIRESTORE_SCHEMA.md),
 sedangkan semua mockup/state UI ada pada
-[UI_DATABASE_MAPPING.md](UI_DATABASE_MAPPING.md).
+[UI_DATABASE_MAPPING.md](../application/UI_DATABASE_MAPPING.md).
 
 ## Koleksi yang diimplementasikan
 
@@ -85,12 +85,12 @@ Path berikut relatif terhadap `applications/`:
 
 | Area | File utama |
 | --- | --- |
-| Callable dan service backend | functions/src/index.js, service.js |
-| Validasi dan matematika | functions/src/domain.js |
-| Default/katalog dan seed | functions/src/defaults.js, seeding.js, scripts/seed-system-templates.js |
-| Dependency backend | functions/package.json, functions/package-lock.json |
-| Tes backend | functions/test/domain.test.js, functions/test/emulator.test.js |
-| Firebase Functions client | src/lib/firebase/functions.js |
+| Callable dan service backend | src/firebase/functions/src/index.js, service.js |
+| Validasi dan matematika | src/firebase/functions/src/domain.js |
+| Default/katalog dan seed | src/firebase/functions/src/{defaults,seeding}.js, src/firebase/functions/scripts/seed-system-templates.js |
+| Dependency backend | src/firebase/functions/package.json dan package-lock.json |
+| Tes backend | src/firebase/functions/test/domain.test.js dan emulator.test.js |
+| Firebase Functions client | src/firebase/callable.js |
 | Transport dan retry | src/services/firestore/command.js |
 | Adapter schema/Timestamp | src/services/firestore/adapters.js |
 | Query pemilik | src/services/firestore/queries.js |
@@ -99,14 +99,12 @@ Path berikut relatif terhadap `applications/`:
 | Kontribusi dan laporan | src/services/firestore/contributions.service.js, reports.service.js |
 | Integrasi state | src/hooks/useFinance.js |
 | UI V1 | halaman transaksi, wallet, budget/template, goal/kontribusi, kategori, notifikasi |
-| Rules Cashflowy | firebase/firestore.rules |
-| Rules/index database bersama | firebase/privatestack/firestore.rules, firestore.indexes.json |
+| Rules Cashflowy | src/firebase/firestore.rules |
+| Rules dan indeks database bersama | src/firebase/privatestack/firestore.rules dan firestore.indexes.json |
 | Tes rules | tests/firestore.rules.test.js, tests/privatestack.rules.test.js |
 | Konfigurasi emulator | firebase.json; runtime Functions dan port loopback |
 
-File namespace/konfigurasi yang sudah berubah pada tahap setup TownHall
-sebelumnya tetap menjadi bagian working tree. Daftar di atas menjelaskan
-domain implementasi V1, bukan mengklaim seluruh file tersebut baru dibuat.
+Daftar di atas mengikuti struktur sumber saat ini. Daftar historis di bagian akhir mencatat lokasi file saat implementasi V1 awal.
 
 ## Indeks
 
@@ -132,8 +130,8 @@ Healthy Lifestyle, dan Event Budget. Runner default adalah dry-run, hanya
 mengizinkan project demo dan emulator localhost. Contoh lokal dari applications:
 
 ```sh
-firebase emulators:exec --only firestore --project demo-cashflowy "npm --prefix functions run seed:templates -- --project demo-cashflowy"
-firebase emulators:exec --only firestore --project demo-cashflowy "npm --prefix functions run seed:templates -- --project demo-cashflowy --apply"
+firebase emulators:exec --only firestore --project demo-cashflowy "npm --prefix src/firebase/functions run seed:templates -- --project demo-cashflowy"
+firebase emulators:exec --only firestore --project demo-cashflowy "npm --prefix src/firebase/functions run seed:templates -- --project demo-cashflowy --apply"
 ```
 
 Menjalankan seed kedua kali tidak membuat duplikat atau mengganti template
@@ -228,9 +226,9 @@ workload yang sangat tinggi dalam satu UID memerlukan evaluasi kontensi.
 - [Server SDK dan rules](https://firebase.google.com/docs/firestore/security/insecure-rules)
 - [Pengujian rules lokal](https://firebase.google.com/docs/rules/manage-deploy)
 
-## Daftar berkas V1
+## Daftar berkas saat implementasi awal V1
 
-Daftar ini mencakup implementasi V1 pada working tree; konfigurasi TownHall dari tahap sebelumnya tetap dipakai. Sebagian berkas yang dimodifikasi masih berstatus untracked dari tahap setup sebelumnya.
+Daftar ini mencatat lokasi berkas saat V1 pertama disiapkan. Lihat bagian Struktur file untuk lokasi saat ini.
 
 ### Dibuat (34)
 

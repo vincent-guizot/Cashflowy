@@ -13,11 +13,11 @@ memakai shell tanpa navigasi bawah. Motion menghormati preferensi reduced motion
 
 ## Aliran data
 
-1. Firebase Auth mengamati sesi melalui AuthProvider.
-2. Hook useFinance menjalankan query dengan key yang menyertakan UID.
-3. Domain service memanggil operasi Firestore di path milik pengguna.
-4. Zod memvalidasi payload; Security Rules mengulangi validasi akses dan data di server.
-5. Setelah mutation berhasil, TanStack Query menginvalidasi data pengguna.
+1. `AuthProvider` mengamati sesi Firebase Auth. Konfigurasi SDK berada di `src/firebase/`.
+2. `useFinance` menjalankan query dengan key yang menyertakan UID pemilik data.
+3. Layanan di `src/services/firestore/` membaca data pengguna melalui SDK dan mengirim mutasi melalui `cashflowyCommand`.
+4. Zod memvalidasi formulir. Firestore Rules memeriksa akses baca, sementara callable di `src/firebase/functions/` memeriksa izin dan data setiap mutasi.
+5. Setelah mutasi berhasil, TanStack Query menginvalidasi cache data pengguna.
 
 Redux Toolkit menyimpan preferensi UI, termasuk bulan dashboard dan visibilitas
 saldo. Formulir memakai React Hook Form dan Zod; transaksi tidak diduplikasi ke Redux.
@@ -25,22 +25,17 @@ saldo. Formulir memakai React Hook Form dan Zod; transaksi tidak diduplikasi ke 
 ## Model keuangan
 
 - Nominal disimpan sebagai bilangan bulat rupiah, dibatasi 9 triliun per nilai.
-- Saldo wallet dihitung dari saldo awal dan riwayat transaksi.
+- Backend memperbarui saldo wallet bersama transaksi yang memengaruhinya.
 - Transfer merupakan satu record dengan wallet asal dan tujuan berbeda.
   Transfer tidak menambah pemasukan atau pengeluaran keseluruhan.
-- Tanggal transaksi disimpan sebagai tanggal/jam lokal tanpa konversi UTC agar
-  periode laporan mengikuti tanggal yang dipilih pengguna.
-- Budget dihitung dari pengeluaran pada kategori dan bulan yang sesuai.
-- Tujuan tabungan menyimpan target dan progres yang diisi pengguna; pencatatan
-  ini tidak memindahkan uang atau menghubungi bank/e-wallet.
+- Tanggal transaksi disimpan sebagai Firestore `Timestamp`. Periode anggaran dan ringkasan backend memakai zona `Asia/Jakarta`.
+- Pemakaian anggaran mengikuti pengeluaran untuk kategori dan periode anggaran yang dipilih.
+- Kontribusi mencatat progres tujuan tabungan tanpa mendebit wallet atau menghubungi bank.
 - Laporan dan grafik menggunakan catatan pengguna, termasuk empty state ketika kosong.
 
 ## Batas implementasi
 
-Firestore saat ini dibaca per koleksi pengguna, lalu difilter di browser untuk
-ringkasan dan laporan. Query memakai cache 30 detik dan invalidasi setelah
-mutation; belum menggunakan listener realtime lintas perangkat. Dataset besar
-memerlukan pagination/query terarah dan agregasi server sesuai kebutuhan nyata.
+Layar histori memuat catatan pengguna untuk filter dan laporan. Query data memakai cache 30 detik dan dimuat ulang setelah mutasi. Untuk bentuk query dan indeks yang tersedia, lihat [skema Firestore](../firebase/FIRESTORE_SCHEMA.md).
 
 Peringatan budget tersedia di dalam aplikasi. Pengiriman push notification,
 OCR struk, integrasi bank, dan penjadwalan server belum diimplementasikan.

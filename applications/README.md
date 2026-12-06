@@ -8,7 +8,7 @@ Gunakan Node.js 22.12+ atau 24 LTS dengan npm.
 
 ```sh
 npm ci
-npm --prefix functions ci
+npm --prefix src/firebase/functions ci
 npm run dev
 npm run build
 npm run preview
@@ -38,12 +38,12 @@ pesan kesalahan agar alamat aplikasi tetap konsisten.
 | `src/hooks/`                | Hook akun dan TanStack Query                                                   |
 | `src/services/`             | Operasi akun dan akses data                                                    |
 | `src/services/firestore/`   | Service transaksi, wallet, budget, goals, dan profil                           |
-| `src/lib/firebase/`         | Inisialisasi Firebase Auth/Firestore dan emulator                              |
+| `src/firebase/`             | Inisialisasi SDK, pengaturan emulator, rules, dan indeks                        |
+| `src/firebase/functions/`   | Paket backend Node.js untuk callable Cloud Functions                           |
 | `src/helpers/`              | Format rupiah, tanggal, perhitungan dan filter                                 |
 | `src/constants/`            | Kategori, validasi Zod, dan pemetaan aset                                      |
 | `src/styles/`               | Tailwind v4, warna brand, dan responsive shell                                 |
 | `src/assets/`               | Aset WebP yang dioptimalkan dari desain asli                                   |
-| `firebase/`                 | Security rules dan indeks Firestore                                            |
 | `tests/`                    | Pengujian rules menggunakan emulator                                           |
 
 ## Firebase
@@ -70,7 +70,7 @@ budget, dan ringkasan dalam transaksi atomik. Keberhasilan ditampilkan setelah
 backend mengonfirmasi commit; operasi keuangan memerlukan koneksi.
 
 Panduan lengkap dan perintah pengujian emulator ada di
-[documentations/firebase.md](../documentations/firebase.md).
+[panduan Firebase](../documentations/firebase/README.md).
 
 ## Pemeriksaan
 

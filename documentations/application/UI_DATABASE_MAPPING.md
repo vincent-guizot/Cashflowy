@@ -113,6 +113,6 @@ UI demo, loading, empty, error, dan read-only tidak membuat data produksi palsu.
 Read-only karena entitlement/layanan belum tersedia harus ditampilkan sebagai
 kondisi nyata, bukan dianggap sebagai penyimpanan berhasil.
 
-Lihat [FIRESTORE_SCHEMA.md](FIRESTORE_SCHEMA.md) untuk schema dan rumus saldo,
-serta [FIRESTORE_IMPLEMENTATION.md](FIRESTORE_IMPLEMENTATION.md) untuk command,
+Lihat [FIRESTORE_SCHEMA.md](../firebase/FIRESTORE_SCHEMA.md) untuk schema dan rumus saldo,
+serta [FIRESTORE_IMPLEMENTATION.md](../firebase/FIRESTORE_IMPLEMENTATION.md) untuk command,
 pengujian, dan batas penerapan produksi.

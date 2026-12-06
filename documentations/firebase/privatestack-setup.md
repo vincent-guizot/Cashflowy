@@ -2,6 +2,8 @@
 
 Diverifikasi 5 Desember 2026 (Asia/Bangkok). Snapshot cloud terakhir: 2026-12-05T01:39:13.097Z.
 
+Laporan ini mencatat kondisi dan lokasi berkas saat penyiapan awal. Untuk struktur sumber dan perintah lokal saat ini, lihat [panduan Firebase](README.md).
+
 Nama tampilan Firebase dan Google Cloud diverifikasi ulang sebagai **TownHall** pada 2026-12-05T01:59:53.747Z.
 
 ## Firebase Project

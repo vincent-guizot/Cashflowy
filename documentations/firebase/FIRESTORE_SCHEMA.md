@@ -1,6 +1,6 @@
 # Skema Firestore Cashflowy V1
 
-Dokumen ini menjelaskan implementasi di `applications/functions/src/`, layanan
+Dokumen ini menjelaskan implementasi di `applications/src/firebase/functions/src/`, layanan
 client di `applications/src/services/firestore/`, dan rules gabungan TownHall.
 Nama proyek Firebase adalah **TownHall**; project ID tetap `privatestack-prod`.
 Database yang digunakan adalah `(default)`, Native Standard, Jakarta
@@ -423,11 +423,11 @@ terpisah yang sudah ditinjau dan disetujui.
 Perintah dan status eksekusi akhir dijelaskan dalam
 [FIRESTORE_IMPLEMENTATION.md](FIRESTORE_IMPLEMENTATION.md). Pemetaan asset,
 rute, koleksi dan command ada pada
-[UI_DATABASE_MAPPING.md](UI_DATABASE_MAPPING.md).
+[UI_DATABASE_MAPPING.md](../application/UI_DATABASE_MAPPING.md).
 
 Rules utama untuk review produksi adalah
-`applications/firebase/privatestack/firestore.rules`; indeks gabungan berada
-di direktori yang sama. File rules Cashflowy terpisah dipakai sebagai sumber
+`applications/src/firebase/privatestack/firestore.rules`; `firestore.indexes.json`
+di direktori yang sama memuat indeks kedua aplikasi. File rules Cashflowy terpisah dipakai sebagai sumber
 scope/fixture pengujian. Jangan men-deploy rules aplikasi tunggal ke database
 bersama karena akan mengganti rules aplikasi lainnya.
 
