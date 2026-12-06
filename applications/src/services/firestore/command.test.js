@@ -3,20 +3,43 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const state = vi.hoisted(() => ({
   auth: { currentUser: { uid: "owner" } },
   functions: {},
+  useLocalBackend: false,
   rpc: vi.fn(),
 }));
 vi.mock("@/firebase", () => ({ auth: state.auth }));
-vi.mock("@/firebase/callable", () => ({ functions: state.functions }));
+vi.mock("@/firebase/callable", () => ({
+  functions: state.functions,
+  get useLocalBackend() {
+    return state.useLocalBackend;
+  },
+}));
 vi.mock("firebase/functions", () => ({ httpsCallable: () => state.rpc }));
 let command;
 beforeEach(async () => {
   vi.resetModules();
   state.auth.currentUser = { uid: "owner" };
+  state.useLocalBackend = false;
   state.rpc.mockReset().mockResolvedValue({ data: { id: "saved" } });
   command = (await import("./command")).cashflowyCommand;
 });
 
 describe("trusted command receipt retries", () => {
+  it("explains why the local backend cannot be reached and keeps the receipt for retry", async () => {
+    state.useLocalBackend = true;
+    state.rpc.mockRejectedValueOnce({
+      code: "functions/internal",
+      message: "internal [0]",
+    });
+    await expect(command("initialize")).rejects.toMatchObject({
+      code: "functions/unavailable",
+      message: expect.stringContaining("Backend lokal Cashflowy belum bisa dihubungi"),
+    });
+    await command("initialize");
+    expect(state.rpc.mock.calls[0][0].requestId).toBe(
+      state.rpc.mock.calls[1][0].requestId,
+    );
+  });
+
   it("reuses an uncertain receipt across retries with equivalent payload key ordering", async () => {
     state.rpc.mockRejectedValueOnce({ code: "functions/unavailable" });
     await expect(

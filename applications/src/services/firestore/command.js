@@ -1,6 +1,6 @@
 import { httpsCallable } from "firebase/functions";
 import { auth } from "@/firebase";
-import { functions } from "@/firebase/callable";
+import { functions, useLocalBackend } from "@/firebase/callable";
 const retries = new Map();
 const inflight = new Map();
 export const newRecordId = () => crypto.randomUUID();
@@ -64,6 +64,18 @@ export async function cashflowyCommand(action, payload = {}, options = {}) {
           "Akun belum memiliki izin Cashflowy. Hubungi administrator TownHall.",
           { cause: error },
         );
+      if (
+        useLocalBackend &&
+        (error.code === "functions/unavailable" ||
+          (error.code === "functions/internal" && /\[0\]$/.test(error.message)))
+      ) {
+        const unavailable = new Error(
+          "Backend lokal Cashflowy belum bisa dihubungi. Jalankan backend, lalu muat ulang data.",
+          { cause: error },
+        );
+        unavailable.code = "functions/unavailable";
+        throw unavailable;
+      }
       throw error;
     } finally {
       inflight.delete(key);
