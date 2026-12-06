@@ -5,7 +5,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState, PageHeader } from "@/components/shared";
 import { ASSETS } from "@/constants/assets";
-import { deriveNotifications } from "@/helpers/notifications";
 import { useFinance } from "@/hooks/useFinance";
 import { formatDate } from "@/helpers/format";
 
@@ -104,29 +103,23 @@ export function NotificationsPage() {
   const finance = useFinance();
   const [pending, setPending] = useState(null);
   const [failure, setFailure] = useState("");
-  const notifications = finance.isDemo
-    ? deriveNotifications(finance)
-    : (finance.notifications || []).map((item) => {
-        const [kind, ...identifier] = String(item.type || "").split(":");
-        const target = identifier.join(":");
-        return {
-          ...item,
-          kind,
-          description: item.message,
-          tone:
-            kind === "budget"
-              ? "warning"
-              : kind === "goal"
-                ? "success"
-                : "info",
-          to:
-            kind === "budget" && target
-              ? `/budgets/${encodeURIComponent(target)}/edit`
-              : kind === "goal"
-                ? "/goals"
-                : "/financial-summary",
-        };
-      });
+  const notifications = (finance.notifications || []).map((item) => {
+    const [kind, ...identifier] = String(item.type || "").split(":");
+    const target = identifier.join(":");
+    return {
+      ...item,
+      kind,
+      description: item.message,
+      tone:
+        kind === "budget" ? "warning" : kind === "goal" ? "success" : "info",
+      to:
+        kind === "budget" && target
+          ? `/budgets/${encodeURIComponent(target)}/edit`
+          : kind === "goal"
+            ? "/goals"
+            : "/financial-summary",
+    };
+  });
   const disabled = finance.profile.notifications === false;
   async function markRead(id) {
     setPending(id);
