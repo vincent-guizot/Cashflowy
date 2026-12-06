@@ -32,3 +32,5 @@ coverage/
 playwright-report/
 test-results/
 !.env.test
+
+designs/assets/hd
