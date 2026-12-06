@@ -8,7 +8,7 @@ import {
   OAuthProvider,
   signInWithPopup,
 } from "firebase/auth";
-import { auth } from "@/lib/firebase";
+import { auth } from "@/firebase";
 function requireAuth() {
   if (!auth)
     throw new Error(

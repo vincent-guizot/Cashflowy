@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { onIdTokenChanged } from "firebase/auth";
-import { auth, firebaseReady } from "@/lib/firebase";
+import { auth, firebaseReady } from "@/firebase";
 import { AuthContext } from "@/lib/auth-context";
 import * as service from "@/services/auth.service";
 export function AuthProvider({ children }) {
