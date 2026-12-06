@@ -21,7 +21,7 @@ import { cashflowyCommand } from "@/services/firestore/command";
 import { createDemoFinance } from "@/services/demo/finance";
 import { CATEGORIES } from "@/constants/finance";
 import { today } from "@/helpers/format";
-import { auth as firebaseAuth } from "@/lib/firebase";
+import { auth as firebaseAuth } from "@/firebase";
 const services = {
   transactions: transactionsService,
   wallets: walletsService,

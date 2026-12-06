@@ -22,7 +22,7 @@ const services = vi.hoisted(() =>
 );
 const command = vi.hoisted(() => vi.fn());
 const firebase = vi.hoisted(() => ({ auth: { currentUser: null } }));
-vi.mock("@/lib/firebase", () => firebase);
+vi.mock("@/firebase", () => firebase);
 vi.mock("@/services/firestore/command", () => ({ cashflowyCommand: command }));
 vi.mock("@/services/firestore/catalog.service", () => ({
   categoriesService: services.categories,
