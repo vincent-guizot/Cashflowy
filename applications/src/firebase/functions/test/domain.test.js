@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { authorized, date, fingerprint, id, money, periodKey, periodRange, summaryEffects, total, validateTemplate, walletEffects } from '../src/domain.js';
 import { SYSTEM_TEMPLATES } from '../src/defaults.js';
-import { createCallableHandler } from '../src/index.js';
+import { createCallableHandler } from '../src/callable-handler.js';
 
 describe('Financial input and periods', () => {
   it('rejects fractional, unsafe and non-finite rupiah while permitting signed opening balance', () => {
