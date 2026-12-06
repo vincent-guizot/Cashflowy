@@ -1,6 +1,6 @@
-import { httpsCallable } from "firebase/functions";
+import { httpsCallable, httpsCallableFromURL } from "firebase/functions";
 import { auth } from "@/firebase";
-import { functions, useLocalBackend } from "@/firebase/callable";
+import { functions, useLocalBackend, useVercelBackend } from "@/firebase/callable";
 const retries = new Map();
 const inflight = new Map();
 export const newRecordId = () => crypto.randomUUID();
@@ -41,10 +41,18 @@ export async function cashflowyCommand(action, payload = {}, options = {}) {
   const pending = Promise.resolve().then(async () => {
     try {
       assertOwner();
-      const response = await httpsCallable(
-        functions,
-        "cashflowyCommand",
-      )({ requestId, action, payload, expectedUid: ownerUid });
+      const call = useVercelBackend
+        ? httpsCallableFromURL(
+            functions,
+            new URL("/api/cashflowyCommand", window.location.origin).href,
+          )
+        : httpsCallable(functions, "cashflowyCommand");
+      const response = await call({
+        requestId,
+        action,
+        payload,
+        expectedUid: ownerUid,
+      });
       assertOwner();
       retries.delete(key);
       return response.data;
@@ -65,12 +73,14 @@ export async function cashflowyCommand(action, payload = {}, options = {}) {
           { cause: error },
         );
       if (
-        useLocalBackend &&
+        (useLocalBackend || useVercelBackend) &&
         (error.code === "functions/unavailable" ||
           (error.code === "functions/internal" && /\[0\]$/.test(error.message)))
       ) {
         const unavailable = new Error(
-          "Backend lokal Cashflowy belum bisa dihubungi. Jalankan backend, lalu muat ulang data.",
+          useLocalBackend
+            ? "Backend lokal Cashflowy belum bisa dihubungi. Jalankan backend, lalu muat ulang data."
+            : "Layanan simpan Cashflowy belum bisa dihubungi. Coba sambungkan kembali.",
           { cause: error },
         );
         unavailable.code = "functions/unavailable";

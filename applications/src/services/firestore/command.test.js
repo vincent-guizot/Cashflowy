@@ -4,7 +4,9 @@ const state = vi.hoisted(() => ({
   auth: { currentUser: { uid: "owner" } },
   functions: {},
   useLocalBackend: false,
+  useVercelBackend: false,
   rpc: vi.fn(),
+  callableFromURL: vi.fn(),
 }));
 vi.mock("@/firebase", () => ({ auth: state.auth }));
 vi.mock("@/firebase/callable", () => ({
@@ -12,18 +14,42 @@ vi.mock("@/firebase/callable", () => ({
   get useLocalBackend() {
     return state.useLocalBackend;
   },
+  get useVercelBackend() {
+    return state.useVercelBackend;
+  },
 }));
-vi.mock("firebase/functions", () => ({ httpsCallable: () => state.rpc }));
+vi.mock("firebase/functions", () => ({
+  httpsCallable: () => state.rpc,
+  httpsCallableFromURL: state.callableFromURL,
+}));
 let command;
 beforeEach(async () => {
   vi.resetModules();
   state.auth.currentUser = { uid: "owner" };
   state.useLocalBackend = false;
+  state.useVercelBackend = false;
   state.rpc.mockReset().mockResolvedValue({ data: { id: "saved" } });
+  state.callableFromURL.mockReset().mockReturnValue(state.rpc);
   command = (await import("./command")).cashflowyCommand;
 });
 
 describe("trusted command receipt retries", () => {
+  it("uses the same origin Vercel endpoint and retains the receipt when its connection drops", async () => {
+    state.useVercelBackend = true;
+    state.rpc.mockRejectedValueOnce({ code: "functions/internal", message: "internal [0]" });
+
+    await expect(command("initialize")).rejects.toMatchObject({
+      code: "functions/unavailable",
+      message: expect.stringContaining("Layanan simpan Cashflowy"),
+    });
+    await expect(command("initialize")).resolves.toEqual({ id: "saved" });
+    expect(state.callableFromURL).toHaveBeenCalledWith(
+      state.functions,
+      `${window.location.origin}/api/cashflowyCommand`,
+    );
+    expect(state.rpc.mock.calls[0][0].requestId).toBe(state.rpc.mock.calls[1][0].requestId);
+  });
+
   it("explains why the local backend cannot be reached and keeps the receipt for retry", async () => {
     state.useLocalBackend = true;
     state.rpc.mockRejectedValueOnce({

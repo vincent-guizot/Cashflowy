@@ -2,8 +2,10 @@ import { connectFunctionsEmulator, getFunctions } from "firebase/functions";
 import { firebaseApp, useFirebaseEmulators } from "./app";
 
 const backendSetting = import.meta.env.VITE_USE_LOCAL_BACKEND;
+export const useVercelBackend = import.meta.env.MODE === "vercel";
 export const useLocalBackend =
-  backendSetting === undefined ? !useFirebaseEmulators : backendSetting === "true";
+  !useVercelBackend &&
+  (backendSetting === undefined ? !useFirebaseEmulators : backendSetting === "true");
 
 export const functions = firebaseApp
   ? getFunctions(
