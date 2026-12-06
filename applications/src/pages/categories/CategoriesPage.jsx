@@ -9,6 +9,7 @@ import { newRecordId } from "@/services/firestore/command";
 const fresh = () => ({
   id: newRecordId(),
   name: "",
+  description: "",
   type: "expense",
   icon: "tag",
   color: "#ff913d",
@@ -16,7 +17,7 @@ const fresh = () => ({
   sortOrder: 100,
 });
 export function CategoriesPage() {
-  const { categories, canWrite, isDemo, saveRecord, removeRecord, error } =
+  const { categories, canWrite, user, saveRecord, removeRecord, error } =
     useFinance();
   const [draft, setDraft] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -71,7 +72,7 @@ export function CategoriesPage() {
           </Button>
         }
       />
-      {isDemo && (
+      {!user && (
         <p className="rounded-sm bg-orange-50 p-3 text-sm">
           Masuk untuk membuat kategori pribadi.
         </p>
@@ -97,6 +98,17 @@ export function CategoriesPage() {
               maxLength={80}
               value={draft.name}
               onChange={update("name")}
+            />
+          </label>
+          <label className="block text-sm">
+            Deskripsi (opsional)
+            <textarea
+              rows={2}
+              maxLength={250}
+              value={draft.description}
+              onChange={update("description")}
+              placeholder="Contoh: biaya admin OVO, GoPay, atau DANA"
+              className="w-full rounded-sm border border-input bg-white p-3 text-sm outline-none focus:border-primary"
             />
           </label>
           <label className="block text-sm">
@@ -163,6 +175,11 @@ export function CategoriesPage() {
               />
               <div className="min-w-0 flex-1">
                 <h2 className="truncate text-sm font-bold">{category.name}</h2>
+                {category.description && (
+                  <p className="wrap-break-word text-sm text-muted-foreground">
+                    {category.description}
+                  </p>
+                )}
                 <p className="text-xs text-muted-foreground">
                   {category.type === "income" ? "Pemasukan" : "Pengeluaran"}
                   {category.isActive === false ? " · Nonaktif" : ""}
@@ -178,6 +195,7 @@ export function CategoriesPage() {
                   setDraft({
                     id: category.id,
                     name: category.name,
+                    description: category.description ?? "",
                     type: category.type,
                     icon:
                       typeof category.icon === "string" ? category.icon : "tag",

@@ -67,6 +67,18 @@ describe("transaction entry safeguards", () => {
     ).toBeDisabled();
   });
 
+  it("shows the Wallet category description without filling the transaction note", () => {
+    render(
+      <MemoryRouter initialEntries={["/transactions/new"]}>
+        <TransactionFormPage />
+      </MemoryRouter>,
+    );
+    const category = screen.getByLabelText("Kategori");
+    fireEvent.change(category, { target: { value: "wallet" } });
+    expect(category).toHaveAccessibleDescription(/OVO, GoPay/);
+    expect(screen.getByLabelText("Catatan (opsional)")).toHaveValue("");
+  });
+
   it("rejects a transfer to the same wallet and accepts a distinct destination", () => {
     const transfer = {
       name: "Transfer tabungan",

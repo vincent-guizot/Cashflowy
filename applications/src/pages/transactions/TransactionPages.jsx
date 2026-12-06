@@ -291,6 +291,9 @@ export function TransactionFormPage() {
         category.type === "both" ||
         category.type === "all"),
   );
+  const categoryDescription = categories.find(
+    (category) => category.id === selectedCategory,
+  )?.description;
   useEffect(() => {
     if (record) {
       const localDay = String(record.date).slice(0, 10);
@@ -420,7 +423,13 @@ export function TransactionFormPage() {
             ) : (
               <>
                 <Field label="Kategori" error={errors.categoryId?.message}>
-                  <select className={selectClass} {...register("categoryId")}>
+                  <select
+                    className={selectClass}
+                    aria-describedby={
+                      categoryDescription ? "transaction-category-description" : undefined
+                    }
+                    {...register("categoryId")}
+                  >
                     <option value="">Pilih kategori</option>
                     {categories.map((category) => (
                       <option key={category.id} value={category.id}>
@@ -429,6 +438,14 @@ export function TransactionFormPage() {
                     ))}
                   </select>
                 </Field>
+                {categoryDescription && (
+                  <p
+                    id="transaction-category-description"
+                    className="wrap-break-word text-xs text-muted-foreground"
+                  >
+                    {categoryDescription}
+                  </p>
+                )}
                 <Link
                   to="/categories"
                   className="inline-block text-xs font-semibold text-primary underline"
