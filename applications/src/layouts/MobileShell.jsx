@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import {
   Home,
@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { motion as Motion } from "motion/react";
 import { useFinance } from "@/hooks/useFinance";
+import { toast } from "sonner";
 
 const links = [
   { to: "/", label: "Home", icon: Home },
@@ -23,7 +24,18 @@ const links = [
 export default function MobileShell() {
   const { pathname } = useLocation();
   const scroll = useRef(null);
-  const { error, isLoading } = useFinance();
+  const { user, error, isLoading, refresh } = useFinance();
+  const [retrying, setRetrying] = useState(false);
+  async function retry() {
+    setRetrying(true);
+    try {
+      await refresh();
+    } catch (failure) {
+      toast.error(failure.message || "Data belum dapat dimuat ulang.");
+    } finally {
+      setRetrying(false);
+    }
+  }
   const immersive =
     /^\/(splash|onboarding|login|register|forgot-password|setup)/.test(
       pathname,
@@ -62,10 +74,23 @@ export default function MobileShell() {
                 role="alert"
                 className="mt-3 rounded-xl bg-rose-50 p-3 text-sm text-rose-700"
               >
-                Data belum dapat dimuat. Periksa koneksi dan coba lagi.{" "}
+                <p>
+                  {error.message ||
+                    "Data belum dapat dimuat. Periksa koneksi dan coba lagi."}
+                </p>
                 <Link to="/profile" className="underline">
                   Lihat akun
                 </Link>
+                {refresh && (
+                  <button
+                    type="button"
+                    className="ml-3 font-bold underline disabled:opacity-50"
+                    onClick={retry}
+                    disabled={retrying}
+                  >
+                    {retrying ? "Memuat ulang…" : "Muat ulang data"}
+                  </button>
+                )}
               </div>
             )}
             {isLoading && (
@@ -77,7 +102,7 @@ export default function MobileShell() {
               </div>
             )}
             <Motion.div
-              key={pathname}
+              key={`${pathname}:${user?.uid || "demo"}`}
               initial={{ opacity: 0, y: 7 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.18 }}

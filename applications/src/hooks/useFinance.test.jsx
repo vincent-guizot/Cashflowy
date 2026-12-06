@@ -6,12 +6,33 @@ import { useFinance } from "./useFinance";
 
 const services = vi.hoisted(() =>
   Object.fromEntries(
-    ["transactions", "wallets", "budgets", "goals", "profile"].map((name) => [
-      name,
-      { list: vi.fn(), save: vi.fn(), remove: vi.fn() },
-    ]),
+    [
+      "transactions",
+      "wallets",
+      "budgets",
+      "goals",
+      "profile",
+      "categories",
+      "budgetTemplates",
+      "systemTemplates",
+      "notifications",
+      "monthlySummaries",
+    ].map((name) => [name, { list: vi.fn(), save: vi.fn(), remove: vi.fn() }]),
   ),
 );
+const command = vi.hoisted(() => vi.fn());
+const firebase = vi.hoisted(() => ({ auth: { currentUser: null } }));
+vi.mock("@/lib/firebase", () => firebase);
+vi.mock("@/services/firestore/command", () => ({ cashflowyCommand: command }));
+vi.mock("@/services/firestore/catalog.service", () => ({
+  categoriesService: services.categories,
+  budgetTemplatesService: {
+    ...services.budgetTemplates,
+    system: services.systemTemplates.list,
+  },
+  notificationsService: services.notifications,
+  monthlySummariesService: services.monthlySummaries,
+}));
 vi.mock("@/services/firestore/transactions.service", () => ({
   transactionsService: services.transactions,
 }));
@@ -31,6 +52,7 @@ vi.mock("@/services/firestore/profile.service", () => ({
 let authState;
 const clients = [];
 function renderFinance() {
+  firebase.auth.currentUser = authState.user;
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: 0 } },
   });
@@ -44,11 +66,20 @@ function renderFinance() {
       </QueryClientProvider>
     ),
   });
-  return { ...result, client };
+  return {
+    ...result,
+    client,
+    rerender: (...args) => {
+      firebase.auth.currentUser = authState.user;
+      return result.rerender(...args);
+    },
+  };
 }
 
 beforeEach(() => {
+  command.mockReset().mockResolvedValue({ id: "initialized" });
   authState = { user: null, ready: false, loading: false };
+  firebase.auth.currentUser = null;
   for (const service of Object.values(services)) {
     service.list.mockReset().mockResolvedValue([]);
     service.save.mockReset().mockResolvedValue("saved-id");
@@ -162,5 +193,107 @@ describe("batas data contoh dan data akun", () => {
     await waitFor(() =>
       expect(result.current.transactions).toEqual([{ id: "account-b" }]),
     );
+  });
+
+  it("menolak pembacaan dan penulisan ketika inisialisasi berizin gagal", async () => {
+    const failure = new Error("Izin Cashflowy belum tersedia");
+    command.mockRejectedValue(failure);
+    authState = { user: { uid: "unapproved" }, ready: true, loading: false };
+    const { result } = renderFinance();
+    await waitFor(() => expect(result.current.error).toBe(failure));
+    expect(result.current.canWrite).toBe(false);
+    expect(result.current.isDemo).toBe(false);
+    expect(result.current.transactions).toEqual([]);
+    expect(result.current.profile).toEqual({});
+    for (const service of Object.values(services))
+      expect(service.list).not.toHaveBeenCalled();
+    await act(async () => {
+      await expect(
+        result.current.saveRecord("wallets", { name: "Tunai" }),
+      ).rejects.toThrow("Masuk");
+    });
+    expect(services.wallets.save).not.toHaveBeenCalled();
+  });
+
+  it("memeriksa ulang izin saat token berubah dan menyembunyikan cache sebelum disetujui", async () => {
+    authState = {
+      user: { uid: "same-user" },
+      ready: true,
+      loading: false,
+      sessionVersion: 1,
+    };
+    services.transactions.list.mockResolvedValue([{ id: "private-data" }]);
+    const { result, rerender } = renderFinance();
+    await waitFor(() =>
+      expect(result.current.transactions).toEqual([{ id: "private-data" }]),
+    );
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    const failure = new Error("Izin dicabut");
+    command.mockRejectedValue(failure);
+    authState = { ...authState, sessionVersion: 2 };
+    rerender();
+    expect(result.current.canWrite).toBe(false);
+    expect(result.current.transactions).toEqual([]);
+    await waitFor(() => expect(result.current.error).toBe(failure));
+    expect(services.transactions.list).toHaveBeenCalledOnce();
+  });
+
+  it("memperbarui token dan memulihkan inisialisasi setelah akses diberikan administrator", async () => {
+    const getIdToken = vi.fn().mockResolvedValue("local-test-token");
+    authState = {
+      user: { uid: "awaiting-access", getIdToken },
+      ready: true,
+      loading: false,
+    };
+    command.mockRejectedValueOnce(new Error("Izin belum diberikan"));
+    const { result } = renderFinance();
+    await waitFor(() => expect(result.current.canWrite).toBe(false));
+    await waitFor(() =>
+      expect(result.current.error?.message).toBe("Izin belum diberikan"),
+    );
+    command.mockResolvedValue({ id: "initialized" });
+    await act(async () => {
+      await result.current.refresh();
+    });
+    await waitFor(() => expect(result.current.canWrite).toBe(true));
+    expect(getIdToken).toHaveBeenCalledWith(true);
+    expect(services.wallets.list).toHaveBeenCalled();
+  });
+
+  it("tidak menyimpan hasil kueri ke cache pemilik lama ketika sesi SDK berganti di tengah pembacaan", async () => {
+    let resolve;
+    services.transactions.list.mockReturnValue(
+      new Promise((done) => {
+        resolve = done;
+      }),
+    );
+    authState = { user: { uid: "old-owner" }, ready: true, loading: false };
+    const { result, client } = renderFinance();
+    await waitFor(() =>
+      expect(services.transactions.list).toHaveBeenCalledOnce(),
+    );
+    firebase.auth.currentUser = { uid: "new-owner" };
+    resolve([{ id: "private-result" }]);
+    await waitFor(() =>
+      expect(result.current.error?.message).toContain("Sesi akun berubah"),
+    );
+    expect(
+      client.getQueryData(["finance", "old-owner", "transactions"]),
+    ).toBeUndefined();
+    expect(result.current.transactions).toEqual([]);
+    expect(result.current.canWrite).toBe(false);
+  });
+
+  it("menolak mutasi milik render lama sebelum mencapai service akun baru", async () => {
+    authState = { user: { uid: "old-owner" }, ready: true, loading: false };
+    const { result } = renderFinance();
+    await waitFor(() => expect(result.current.canWrite).toBe(true));
+    firebase.auth.currentUser = { uid: "new-owner" };
+    await act(async () => {
+      await expect(
+        result.current.saveRecord("wallets", { name: "Draft lama" }),
+      ).rejects.toThrow("Sesi akun berubah");
+    });
+    expect(services.wallets.save).not.toHaveBeenCalled();
   });
 });

@@ -1,17 +1,19 @@
 import { useEffect, useState } from "react";
-import { onAuthStateChanged } from "firebase/auth";
+import { onIdTokenChanged } from "firebase/auth";
 import { auth, firebaseReady } from "@/lib/firebase";
 import { AuthContext } from "@/lib/auth-context";
 import * as service from "@/services/auth.service";
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(firebaseReady);
+  const [sessionVersion, setSessionVersion] = useState(0);
   useEffect(() => {
     if (!auth) return;
-    return onAuthStateChanged(
+    return onIdTokenChanged(
       auth,
       (value) => {
         setUser(value);
+        setSessionVersion((version) => version + 1);
         setLoading(false);
       },
       () => {
@@ -33,6 +35,7 @@ export function AuthProvider({ children }) {
     <AuthContext.Provider
       value={{
         user,
+        sessionVersion,
         loading,
         ready: firebaseReady,
         signIn: wrap(service.signIn),
