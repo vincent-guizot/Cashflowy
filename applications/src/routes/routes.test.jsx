@@ -7,7 +7,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AuthProvider } from "@/components/providers/AuthProvider";
 import { store } from "@/store";
 import { AppRoutes } from "./index";
-import { firebaseReady } from "@/lib/firebase";
+import { firebaseReady } from "@/firebase";
 
 vi.hoisted(() => {
   for (const key of [

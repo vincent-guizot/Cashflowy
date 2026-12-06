@@ -7,7 +7,7 @@ import {
   walletBalance,
 } from "./finance";
 import { transactionSchema, profileSchema } from "@/constants/schemas";
-import { getFirebaseConfig } from "@/lib/firebase/app";
+import { getFirebaseConfig } from "@/firebase/app";
 const rows = [
   {
     id: "1",
