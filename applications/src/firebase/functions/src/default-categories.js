@@ -12,7 +12,7 @@ export const DEFAULT_CATEGORIES = [
   ['family', 'Keluarga', 'expense', 'users', '#68b983'],
   ['donations', 'Donasi', 'expense', 'hand-heart', '#ee7393'],
   ['taxes', 'Pajak & Denda', 'expense', 'receipt', '#e4ad28'],
-  ['wallet', 'Wallet', 'expense', 'wallet', '#40ace3', 'Biaya layanan e-wallet seperti OVO, GoPay, DANA, dan ShopeePay.'],
+  ['wallet', 'Wallet', 'expense', 'wallet', '#40ace3', 'Top-up dan biaya layanan e-wallet seperti OVO, GoPay, DANA, dan ShopeePay.'],
   ['other-expense', 'Lainnya', 'expense', 'ellipsis', '#8793aa'],
   ['salary', 'Gaji & Bonus', 'income', 'briefcase', '#68b983'],
   ['freelance', 'Freelance & Usaha', 'income', 'briefcase', '#a674df'],

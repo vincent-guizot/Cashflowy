@@ -11,6 +11,8 @@ import userEvent from "@testing-library/user-event";
 import { TransactionFormPage } from "./TransactionPages";
 import { transactionFormSchema } from "./transactionFormSchema";
 
+Element.prototype.scrollIntoView ||= vi.fn();
+
 const { finance } = vi.hoisted(() => ({
   finance: {
     transactions: [],
@@ -34,6 +36,18 @@ afterEach(() => {
   finance.wallets = [];
   vi.clearAllMocks();
 });
+
+async function selectIconOption(user, field, name) {
+  const trigger = screen.getByRole("combobox", { name: field });
+  trigger.focus();
+  await user.keyboard("{Enter}");
+  const option = await screen.findByRole("option", { name, exact: true });
+  expect(option.querySelector("svg")).toBeInTheDocument();
+  option.focus();
+  await user.keyboard("{Enter}");
+  expect(trigger).toHaveTextContent(name);
+  return trigger;
+}
 
 describe("transaction entry safeguards", () => {
   it("shows why saving is unavailable and disables writes without Firebase configuration", () => {
@@ -67,14 +81,21 @@ describe("transaction entry safeguards", () => {
     ).toBeDisabled();
   });
 
-  it("shows the Wallet category description without filling the transaction note", () => {
+  it("shows the Wallet category icon and description in the form without the quick grid", async () => {
     render(
       <MemoryRouter initialEntries={["/transactions/new"]}>
         <TransactionFormPage />
       </MemoryRouter>,
     );
-    const category = screen.getByLabelText("Kategori");
-    fireEvent.change(category, { target: { value: "wallet" } });
+    expect(
+      screen.queryByText("Pilih kategori dengan cepat"),
+    ).not.toBeInTheDocument();
+    const category = await selectIconOption(
+      userEvent.setup(),
+      "Kategori",
+      "Wallet",
+    );
+    expect(category.querySelector("svg.lucide-wallet")).toBeInTheDocument();
     expect(category).toHaveAccessibleDescription(/OVO, GoPay/);
     expect(screen.getByLabelText("Catatan (opsional)")).toHaveValue("");
   });
@@ -154,12 +175,8 @@ describe("transaction entry safeguards", () => {
     fireEvent.change(screen.getByLabelText("Waktu"), {
       target: { value: "00:30" },
     });
-    fireEvent.change(screen.getByLabelText("Wallet / metode pembayaran"), {
-      target: { value: "cash" },
-    });
-    fireEvent.change(screen.getByLabelText("Kategori"), {
-      target: { value: "food" },
-    });
+    await selectIconOption(user, "Wallet / metode pembayaran", "Uang tunai");
+    await selectIconOption(user, "Kategori", "Makanan & Minuman");
     fireEvent.change(screen.getByLabelText("Jumlah (Rp)"), {
       target: { value: "25000" },
     });
@@ -171,6 +188,7 @@ describe("transaction entry safeguards", () => {
           date: "2026-12-01T00:30:00",
           amount: 25000,
           walletId: "cash",
+          categoryId: "food",
         }),
       ),
     );

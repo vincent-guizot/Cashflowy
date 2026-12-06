@@ -23,7 +23,9 @@ import { transactionFormSchema } from "./transactionFormSchema";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { IconSelect } from "@/components/ui/icon-select";
 import { Card, CardContent } from "@/components/ui/card";
+import { WalletIcon } from "@/components/WalletIcon";
 import {
   BrandHeader,
   EmptyState,
@@ -47,9 +49,23 @@ const types = [
 ];
 const selectClass =
   "h-11 w-full rounded-xl border border-input bg-white px-3 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/15";
+const walletOptionIcon = (wallet) => (
+  <WalletIcon
+    wallet={wallet}
+    className="size-7 rounded-lg"
+    iconClassName="size-4"
+  />
+);
+const categoryOptionIcon = (category) => (
+  <CategoryIcon
+    categoryId={category.id}
+    category={category}
+    className="size-7 rounded-lg [&>svg]:size-4"
+  />
+);
 
-function WriteNotice({ firebaseReady, canWrite }) {
-  if (canWrite) return null;
+function WriteNotice({ firebaseReady, canRead, canWrite }) {
+  if (canRead || canWrite) return null;
   return (
     <p className="rounded-2xl bg-amber-50 p-3 text-sm leading-relaxed text-amber-950">
       {firebaseReady ? (
@@ -252,6 +268,7 @@ export function TransactionFormPage() {
     wallets,
     isLoading,
     canWrite,
+    canRead,
     firebaseReady,
     saveRecord,
     categories: storedCategories,
@@ -262,6 +279,7 @@ export function TransactionFormPage() {
     control,
     handleSubmit,
     watch,
+    getValues,
     setValue,
     reset,
     formState: { errors, isSubmitting },
@@ -282,6 +300,9 @@ export function TransactionFormPage() {
     },
   });
   const type = watch("type");
+  const sourceWalletId = watch("walletId");
+  const sourceWalletLabel =
+    type === "transfer" ? "Wallet asal" : "Wallet / metode pembayaran";
   const selectedCategory = watch("categoryId");
   const categories = (storedCategories || CATEGORIES).filter(
     (category) =>
@@ -354,7 +375,7 @@ export function TransactionFormPage() {
         subtitle="Catat hari ini. Tenang untuk esok hari."
         illustration={id ? ASSETS.transactionEdit : ASSETS.transactionAdd}
       />
-      <WriteNotice canWrite={canWrite} firebaseReady={firebaseReady} />
+      <WriteNotice canRead={canRead} canWrite={canWrite} firebaseReady={firebaseReady} />
       <form className="space-y-5" onSubmit={handleSubmit(submit)}>
         <TypeTabs
           value={type}
@@ -390,58 +411,80 @@ export function TransactionFormPage() {
                 <Input type="time" {...register("time")} />
               </Field>
             </div>
-            <Field
-              label={
-                type === "transfer"
-                  ? "Wallet asal"
-                  : "Wallet / metode pembayaran"
-              }
-              error={errors.walletId?.message}
-            >
-              <select className={selectClass} {...register("walletId")}>
-                <option value="">Pilih wallet</option>
-                {wallets.map((wallet) => (
-                  <option key={wallet.id} value={wallet.id}>
-                    {wallet.name}
-                  </option>
-                ))}
-              </select>
+            <Field label={sourceWalletLabel} error={errors.walletId?.message}>
+              <Controller
+                name="walletId"
+                control={control}
+                render={({ field }) => (
+                  <IconSelect
+                    {...field}
+                    label={sourceWalletLabel}
+                    placeholder={
+                      wallets.length ? "Pilih wallet" : "Belum ada wallet"
+                    }
+                    options={wallets}
+                    renderIcon={walletOptionIcon}
+                    aria-invalid={!!errors.walletId}
+                    onChange={(value) => {
+                      field.onChange(value);
+                      if (value === getValues("toWalletId")) {
+                        setValue("toWalletId", "");
+                      }
+                    }}
+                  />
+                )}
+              />
             </Field>
             {type === "transfer" ? (
               <Field label="Wallet tujuan" error={errors.toWalletId?.message}>
-                <select className={selectClass} {...register("toWalletId")}>
-                  <option value="">Pilih wallet tujuan</option>
-                  {wallets
-                    .filter((wallet) => wallet.id !== watch("walletId"))
-                    .map((wallet) => (
-                      <option key={wallet.id} value={wallet.id}>
-                        {wallet.name}
-                      </option>
-                    ))}
-                </select>
+                <Controller
+                  name="toWalletId"
+                  control={control}
+                  render={({ field }) => (
+                    <IconSelect
+                      {...field}
+                      label="Wallet tujuan"
+                      placeholder="Pilih wallet tujuan"
+                      options={wallets.filter(
+                        (wallet) => wallet.id !== sourceWalletId,
+                      )}
+                      renderIcon={walletOptionIcon}
+                      aria-invalid={!!errors.toWalletId}
+                    />
+                  )}
+                />
               </Field>
             ) : (
               <>
                 <Field label="Kategori" error={errors.categoryId?.message}>
-                  <select
-                    className={selectClass}
-                    aria-describedby={
-                      categoryDescription ? "transaction-category-description" : undefined
-                    }
-                    {...register("categoryId")}
-                  >
-                    <option value="">Pilih kategori</option>
-                    {categories.map((category) => (
-                      <option key={category.id} value={category.id}>
-                        {category.name}
-                      </option>
-                    ))}
-                  </select>
+                  <Controller
+                    name="categoryId"
+                    control={control}
+                    render={({ field }) => (
+                      <IconSelect
+                        {...field}
+                        label="Kategori"
+                        placeholder={
+                          categories.length
+                            ? "Pilih kategori"
+                            : "Belum ada kategori"
+                        }
+                        options={categories}
+                        renderIcon={categoryOptionIcon}
+                        aria-invalid={!!errors.categoryId}
+                        aria-describedby={
+                          categoryDescription
+                            ? "transaction-category-description"
+                            : undefined
+                        }
+                      />
+                    )}
+                  />
                 </Field>
                 {categoryDescription && (
                   <p
                     id="transaction-category-description"
-                    className="wrap-break-word text-xs text-muted-foreground"
+                    className="text-xs wrap-break-word text-muted-foreground"
                   >
                     {categoryDescription}
                   </p>
@@ -453,6 +496,12 @@ export function TransactionFormPage() {
                   Kelola kategori
                 </Link>
               </>
+            )}
+            {type === "transfer" && (
+              <p className="text-xs text-muted-foreground">
+                Untuk top-up e-wallet dari bank, pilih Pengeluaran lalu kategori
+                Wallet.
+              </p>
             )}
             {!wallets.length && (
               <Link
@@ -483,31 +532,6 @@ export function TransactionFormPage() {
             </Field>
           </CardContent>
         </Card>
-        {type !== "transfer" && (
-          <section>
-            <h2 className="mb-3 text-sm font-bold">
-              Pilih kategori dengan cepat
-            </h2>
-            <div className="flex flex-wrap gap-2">
-              {categories.map((category) => (
-                <button
-                  key={category.id}
-                  type="button"
-                  aria-label={category.name}
-                  aria-pressed={selectedCategory === category.id}
-                  className={`rounded-2xl border p-2 ${selectedCategory === category.id ? "border-primary bg-orange-50" : "border-transparent bg-white"}`}
-                  onClick={() =>
-                    setValue("categoryId", category.id, {
-                      shouldValidate: true,
-                    })
-                  }
-                >
-                  <CategoryIcon categoryId={category.id} />
-                </button>
-              ))}
-            </div>
-          </section>
-        )}
         <Button
           className="w-full"
           disabled={!canWrite || isSubmitting || !wallets.length}
