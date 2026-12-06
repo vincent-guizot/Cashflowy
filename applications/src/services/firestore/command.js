@@ -1,6 +1,6 @@
 import { httpsCallable } from "firebase/functions";
-import { auth } from "@/lib/firebase";
-import { functions } from "@/lib/firebase/functions";
+import { auth } from "@/firebase";
+import { functions } from "@/firebase/callable";
 const retries = new Map();
 const inflight = new Map();
 export const newRecordId = () => crypto.randomUUID();
@@ -14,7 +14,6 @@ function canonical(value) {
     );
   return value;
 }
-/** Reuse the receipt when retrying a response lost in transit. */
 export async function cashflowyCommand(action, payload = {}, options = {}) {
   if (!auth?.currentUser || !functions)
     throw new Error("Masuk ke akun terlebih dahulu untuk menyimpan data.");
@@ -35,6 +34,7 @@ export async function cashflowyCommand(action, payload = {}, options = {}) {
     options.requestId,
   ]);
   if (inflight.has(key)) return inflight.get(key);
+  // A retry must reuse its request ID if the server already committed the write.
   const requestId = options.requestId || retries.get(key) || newRecordId();
   retries.set(key, requestId);
   if (retries.size > 100) retries.delete(retries.keys().next().value);

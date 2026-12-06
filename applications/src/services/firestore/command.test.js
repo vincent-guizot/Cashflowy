@@ -5,8 +5,8 @@ const state = vi.hoisted(() => ({
   functions: {},
   rpc: vi.fn(),
 }));
-vi.mock("@/lib/firebase", () => ({ auth: state.auth }));
-vi.mock("@/lib/firebase/functions", () => ({ functions: state.functions }));
+vi.mock("@/firebase", () => ({ auth: state.auth }));
+vi.mock("@/firebase/callable", () => ({ functions: state.functions }));
 vi.mock("firebase/functions", () => ({ httpsCallable: () => state.rpc }));
 let command;
 beforeEach(async () => {
