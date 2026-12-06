@@ -18,16 +18,16 @@ const fresh = () => ({
   notes: "",
 });
 export function GoalContributions({ goal }) {
-  const { user, canWrite, wallets } = useFinance();
+  const { user, sessionVersion, canRead, canWrite, wallets } = useFinance();
   const client = useQueryClient();
   const [draft, setDraft] = useState(fresh);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const history = useQuery({
-    queryKey: ["finance", user?.uid, "contributions", goal.id],
+    queryKey: ["finance", user?.uid, "contributions", goal.id, sessionVersion],
     queryFn: () =>
       contributionsService.list(goal.id, { expectedUid: user?.uid }),
-    enabled: canWrite,
+    enabled: canRead,
   });
   const update = (field) => (event) =>
     setDraft((value) => ({ ...value, [field]: event.target.value }));
@@ -86,18 +86,18 @@ export function GoalContributions({ goal }) {
           Masuk untuk mencatat dan melihat riwayat setoran akunmu.
         </p>
       )}
-      {history.isFetching && (
+      {canRead && history.isFetching && (
         <p role="status" className="text-xs">
           Memuat setoran…
         </p>
       )}
-      {history.error && (
+      {canRead && history.error && (
         <p role="alert" className="text-xs text-red-700">
           {history.error.message}
         </p>
       )}
       <ul className="space-y-2">
-        {history.data?.map((record) => (
+        {canRead && history.data?.map((record) => (
           <li
             key={record.id}
             className="flex items-center gap-2 rounded-sm border border-stone-100 p-3"
@@ -136,7 +136,7 @@ export function GoalContributions({ goal }) {
           </li>
         ))}
       </ul>
-      {canWrite && history.data?.length === 0 && (
+      {canRead && history.data?.length === 0 && (
         <p className="text-xs text-muted-foreground">Belum ada setoran.</p>
       )}
       <form onSubmit={save} className="space-y-3">

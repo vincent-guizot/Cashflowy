@@ -24,7 +24,7 @@ const links = [
 export default function MobileShell() {
   const { pathname } = useLocation();
   const scroll = useRef(null);
-  const { user, error, isLoading, refresh } = useFinance();
+  const { user, error, writeError, isLoading, refresh } = useFinance();
   const [retrying, setRetrying] = useState(false);
   async function retry() {
     setRetrying(true);
@@ -69,26 +69,34 @@ export default function MobileShell() {
             tabIndex={-1}
             className={immersive ? "" : "page"}
           >
-            {error && (
+            {(error || writeError) && (
               <div
-                role="alert"
-                className="mt-3 rounded-xl bg-rose-50 p-3 text-sm text-rose-700"
+                role={error ? "alert" : "status"}
+                className={`mt-3 rounded-xl p-3 text-sm ${error ? "bg-rose-50 text-rose-700" : "bg-amber-50 text-amber-900"}`}
               >
                 <p>
-                  {error.message ||
-                    "Data belum dapat dimuat. Periksa koneksi dan coba lagi."}
+                  {error
+                    ? error.message ||
+                      "Data belum dapat dimuat. Periksa koneksi dan coba lagi."
+                    : "Mode baca. Perubahan belum bisa disimpan karena backend tidak dapat dihubungi."}
                 </p>
-                <Link to="/profile" className="underline">
-                  Lihat akun
-                </Link>
+                {error && (
+                  <Link to="/profile" className="mr-3 underline">
+                    Lihat akun
+                  </Link>
+                )}
                 {refresh && (
                   <button
                     type="button"
-                    className="ml-3 font-bold underline disabled:opacity-50"
+                    className="font-bold underline disabled:opacity-50"
                     onClick={retry}
                     disabled={retrying}
                   >
-                    {retrying ? "Memuat ulang…" : "Muat ulang data"}
+                    {retrying
+                      ? "Memuat ulang…"
+                      : error
+                        ? "Muat ulang data"
+                        : "Sambungkan kembali"}
                   </button>
                 )}
               </div>

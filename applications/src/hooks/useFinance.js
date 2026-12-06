@@ -33,12 +33,17 @@ const services = {
 };
 const NAMES = Object.keys(services);
 const EMPTY = [];
+const isBackendUnavailable = (error) =>
+  ["functions/unavailable", "functions/deadline-exceeded"].includes(
+    error?.code || error?.cause?.code,
+  );
 export function useFinance() {
   const { user, ready, loading: authLoading, sessionVersion = 0 } = useAuth();
   const client = useQueryClient();
   const uid = user?.uid || null;
   const sameSession = () =>
     Boolean(uid && firebaseAuth?.currentUser?.uid === uid);
+  const hasSession = ready && !authLoading && sameSession();
   const assertSession = () => {
     if (!sameSession()) {
       const error = new Error(
@@ -56,27 +61,46 @@ export function useFinance() {
       assertSession();
       return result;
     },
-    enabled: Boolean(uid && ready && !authLoading),
+    enabled: hasSession,
     staleTime: Infinity,
-    retry: (count, error) =>
-      count < 1 &&
-      ["functions/unavailable", "functions/deadline-exceeded"].includes(
-        error.code || error.cause?.code,
-      ),
+    retry: (count, error) => count < 1 && isBackendUnavailable(error),
   });
-  const canWrite = Boolean(
-    uid && ready && !authLoading && initialized.isSuccess && sameSession(),
-  );
+  const checkingReadAccess = hasSession && isBackendUnavailable(initialized.error);
+  const readAccess = useQuery({
+    queryKey: ["finance-read-access", uid, sessionVersion],
+    queryFn: async () => {
+      assertSession();
+      const { claims } = await user.getIdTokenResult();
+      assertSession();
+      if (claims.privatestackApps?.cashflowy !== true) {
+        const error = new Error("Akun belum memiliki izin Cashflowy.");
+        error.code = "permission-denied";
+        throw error;
+      }
+      return true;
+    },
+    enabled: checkingReadAccess,
+    staleTime: Infinity,
+    retry: false,
+  });
+  const canWrite = hasSession && initialized.isSuccess;
+  const readOnly = checkingReadAccess && readAccess.isSuccess;
+  const canRead = canWrite || readOnly;
+  const writeError = readOnly ? initialized.error : null;
+  const assertWritable = (message) => {
+    if (!canWrite) throw writeError || new Error(message);
+    assertSession();
+  };
   const queries = useQueries({
     queries: NAMES.map((name) => ({
-      queryKey: ["finance", uid, name],
+      queryKey: ["finance", uid, name, sessionVersion, initialized.isSuccess],
       queryFn: async () => {
         assertSession();
         const rows = await services[name].list();
         assertSession();
         return rows;
       },
-      enabled: canWrite,
+      enabled: canRead,
       staleTime: 30000,
       retry: (count, error) =>
         count < 1 &&
@@ -86,7 +110,7 @@ export function useFinance() {
   const data = Object.fromEntries(
     NAMES.map((name, index) => [
       name,
-      canWrite ? queries[index].data || EMPTY : EMPTY,
+      canRead ? queries[index].data || EMPTY : EMPTY,
     ]),
   );
   const transactionRows = useMemo(
@@ -111,9 +135,7 @@ export function useFinance() {
   };
   const save = useMutation({
     mutationFn: ({ name, record }) => {
-      if (!canWrite)
-        throw new Error("Masuk ke akun terlebih dahulu untuk menyimpan data.");
-      assertSession();
+      assertWritable("Masuk ke akun terlebih dahulu untuk menyimpan data.");
       if (!services[name]?.save) throw new Error("Jenis data tidak didukung.");
       return services[name].save(record);
     },
@@ -121,9 +143,7 @@ export function useFinance() {
   });
   const remove = useMutation({
     mutationFn: ({ name, id }) => {
-      if (!canWrite)
-        throw new Error("Masuk ke akun terlebih dahulu untuk menghapus data.");
-      assertSession();
+      assertWritable("Masuk ke akun terlebih dahulu untuk menghapus data.");
       if (!services[name]?.remove)
         throw new Error("Jenis data tidak didukung.");
       return services[name].remove(id);
@@ -132,24 +152,25 @@ export function useFinance() {
   });
   const copy = useMutation({
     mutationFn: (templateId) => {
-      if (!canWrite) throw new Error("Masuk untuk menyalin template.");
-      assertSession();
+      assertWritable("Masuk untuk menyalin template.");
       return budgetTemplatesService.copySystem(templateId);
     },
     onSuccess: invalidateFinance,
   });
   const mark = useMutation({
     mutationFn: ({ id, isRead }) => {
-      if (!canWrite) throw new Error("Masuk untuk mengubah notifikasi.");
-      assertSession();
+      assertWritable("Masuk untuk mengubah notifikasi.");
       return notificationsService.markRead(id, isRead);
     },
     onSuccess: invalidateFinance,
   });
   return {
     user,
+    sessionVersion,
     firebaseReady: ready,
+    canRead,
     canWrite,
+    writeError,
     transactions: transactionRows,
     wallets: data.wallets,
     budgets: data.budgets,
@@ -163,9 +184,12 @@ export function useFinance() {
     notifications: data.notifications,
     monthlySummaries: data.monthlySummaries,
     isLoading:
-      Boolean(uid && ready && initialized.isPending) ||
+      (hasSession && initialized.isPending) ||
+      (checkingReadAccess && readAccess.isPending) ||
       queries.some((query) => query.isFetching && !query.data),
-    error: initialized.error || queries.find((query) => query.error)?.error,
+    error:
+      (checkingReadAccess ? readAccess.error : initialized.error) ||
+      queries.find((query) => query.error)?.error,
     saveRecord: (name, record) => save.mutateAsync({ name, record }),
     removeRecord: (name, id) => remove.mutateAsync({ name, id }),
     copyTemplate: (templateId) => copy.mutateAsync(templateId),

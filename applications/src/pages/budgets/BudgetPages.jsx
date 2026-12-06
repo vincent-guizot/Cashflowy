@@ -839,7 +839,7 @@ export function BudgetCalendarPage() {
 }
 
 export function BudgetSettingsPage() {
-  const { profile, canWrite, saveRecord } = useFinance();
+  const { profile, canRead, canWrite, saveRecord } = useFinance();
   const {
     register,
     reset,
@@ -927,7 +927,7 @@ export function BudgetSettingsPage() {
               Preferensi ini berlaku untuk budget baru. Peringatan pada budget
               yang sudah dibuat dapat diubah melalui halaman edit masing-masing.
             </p>
-            {!canWrite && (
+            {!canRead && !canWrite && (
               <p className="text-xs text-amber-800">
                 Masuk ke akun untuk menyimpan preferensi.
               </p>

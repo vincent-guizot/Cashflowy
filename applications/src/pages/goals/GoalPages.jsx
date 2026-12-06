@@ -38,7 +38,7 @@ const icons = ["🎯", "🏝️", "💻", "🏡", "🚗", "🎓", "💰", "✈�
 
 function GoalEditor({ goal, onClose }) {
   const draftId = useRef(newRecordId());
-  const { saveRecord, canWrite, firebaseReady } = useFinance();
+  const { saveRecord, canRead, canWrite, firebaseReady } = useFinance();
   const {
     register,
     control,
@@ -170,7 +170,7 @@ function GoalEditor({ goal, onClose }) {
             Nominal tabungan adalah catatan kemajuan tujuan. Mengubahnya tidak
             memindahkan uang atau mengubah saldo wallet.
           </p>
-          {!canWrite && (
+          {!canRead && !canWrite && (
             <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-950">
               {firebaseReady
                 ? "Masuk untuk menyimpan tujuan ke akunmu."

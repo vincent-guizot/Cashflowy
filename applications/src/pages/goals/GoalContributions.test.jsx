@@ -9,15 +9,15 @@ const service = vi.hoisted(() => ({
   save: vi.fn(),
   remove: vi.fn(),
 }));
-const finance = vi.hoisted(() => ({ wallets: [] }));
+const finance = vi.hoisted(() => ({ wallets: [], canWrite: true }));
 vi.mock("@/services/firestore/contributions.service", () => ({
   contributionsService: service,
 }));
 vi.mock("@/hooks/useFinance", () => ({
   useFinance: () => ({
     user: { uid: "alice" },
-    canWrite: true,
-    isDemo: false,
+    canRead: true,
+    canWrite: finance.canWrite,
     wallets: finance.wallets,
   }),
 }));
@@ -34,6 +34,7 @@ function open() {
   );
 }
 beforeEach(() => {
+  finance.canWrite = true;
   finance.wallets = [{ id: "cash", name: "Tunai", isActive: true }];
   service.list.mockReset().mockResolvedValue([]);
   service.save.mockReset().mockResolvedValue("contribution-id");
@@ -46,6 +47,16 @@ afterEach(() => {
 });
 
 describe("goal contribution history", () => {
+  it("menampilkan riwayat tanpa mengaktifkan perubahan dalam mode baca", async () => {
+    finance.canWrite = false;
+    service.list.mockResolvedValue([
+      { id: "past", amount: 100, contributionDate: "2026-12-05" },
+    ]);
+    open();
+    expect(await screen.findByRole("button", { name: /^Edit setoran/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Simpan Setoran" })).toBeDisabled();
+  });
+
   it("retains the inactive wallet referenced by the selected historical contribution", async () => {
     finance.wallets.push({ id: "old", name: "Wallet lama", isActive: false });
     service.list.mockResolvedValue([

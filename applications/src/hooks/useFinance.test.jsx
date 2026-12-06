@@ -215,6 +215,56 @@ describe("isolasi data akun", () => {
     expect(services.wallets.save).not.toHaveBeenCalled();
   });
 
+  it("tetap membaca data Firestore untuk akun berizin saat backend tulis tidak tersedia", async () => {
+    const failure = Object.assign(new Error("Backend lokal tidak tersedia"), {
+      code: "functions/unavailable",
+    });
+    const getIdTokenResult = vi.fn().mockResolvedValue({
+      claims: { privatestackApps: { cashflowy: true } },
+    });
+    command.mockRejectedValue(failure);
+    authState = { user: { uid: "owner", getIdTokenResult }, ready: true, loading: false };
+    services.transactions.list.mockResolvedValue([{ id: "stored-transaction" }]);
+    services.wallets.list.mockResolvedValue([{ id: "stored-wallet" }]);
+    const { result } = renderFinance();
+
+    await waitFor(() => expect(result.current.transactions).toEqual([{ id: "stored-transaction" }]), {
+      timeout: 3500,
+    });
+    expect(result.current.wallets).toEqual([{ id: "stored-wallet" }]);
+    expect(result.current.error).toBeFalsy();
+    expect(result.current.writeError).toBe(failure);
+    expect(result.current.canWrite).toBe(false);
+    await act(async () => {
+      await expect(result.current.saveRecord("wallets", { name: "Tunai" })).rejects.toBe(failure);
+    });
+    expect(services.wallets.save).not.toHaveBeenCalled();
+
+    command.mockResolvedValue({ id: "initialized" });
+    await act(() => result.current.refresh());
+    await waitFor(() => expect(result.current.canWrite).toBe(true));
+    expect(result.current.writeError).toBeFalsy();
+  });
+
+  it("tidak membaca data saat backend mati dan token akun tidak memberi izin Cashflowy", async () => {
+    command.mockRejectedValue(Object.assign(new Error("Backend lokal tidak tersedia"), {
+      code: "functions/deadline-exceeded",
+    }));
+    const getIdTokenResult = vi.fn().mockResolvedValue({
+      claims: { privatestackApps: { mouthjournal: true } },
+    });
+    authState = { user: { uid: "unapproved", getIdTokenResult }, ready: true, loading: false };
+    const { result } = renderFinance();
+
+    await waitFor(() => expect(result.current.error?.code).toBe("permission-denied"), {
+      timeout: 3500,
+    });
+    expect(getIdTokenResult).toHaveBeenCalledOnce();
+    expect(result.current.canWrite).toBe(false);
+    expect(result.current.transactions).toEqual([]);
+    expect(services.transactions.list).not.toHaveBeenCalled();
+  });
+
   it("memeriksa ulang izin saat token berubah dan menyembunyikan cache sebelum disetujui", async () => {
     authState = {
       user: { uid: "same-user" },
@@ -278,8 +328,8 @@ describe("isolasi data akun", () => {
       expect(result.current.error?.message).toContain("Sesi akun berubah"),
     );
     expect(
-      client.getQueryData(["finance", "old-owner", "transactions"]),
-    ).toBeUndefined();
+      client.getQueriesData({ queryKey: ["finance", "old-owner", "transactions"] }),
+    ).toEqual([[expect.any(Array), undefined]]);
     expect(result.current.transactions).toEqual([]);
     expect(result.current.canWrite).toBe(false);
   });
