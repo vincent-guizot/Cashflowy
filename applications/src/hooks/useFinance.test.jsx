@@ -91,46 +91,52 @@ afterEach(() => {
   for (const client of clients.splice(0)) client.clear();
 });
 
-describe("batas data contoh dan data akun", () => {
+describe("isolasi data akun", () => {
   it.each([false, true])(
-    "menampilkan data contoh tanpa pembacaan Firebase ketika belum login (ready=%s)",
+    "menampilkan keadaan kosong tanpa pembacaan Firebase ketika belum login (ready=%s)",
     (ready) => {
       authState.ready = ready;
       const { result } = renderFinance();
-      expect(result.current.isDemo).toBe(true);
       expect(result.current.canWrite).toBe(false);
-      for (const name of ["transactions", "wallets", "budgets", "goals"])
-        expect(result.current[name].length).toBeGreaterThanOrEqual(2);
-      expect(result.current.profile.name).toBe("Vincent SG");
+      for (const name of [
+        "transactions",
+        "wallets",
+        "budgets",
+        "goals",
+        "categories",
+        "systemTemplates",
+        "notifications",
+      ])
+        expect(result.current[name]).toEqual([]);
+      expect(result.current.profile).toEqual({});
       expect(result.current.isLoading).toBe(false);
       for (const service of Object.values(services))
         expect(service.list).not.toHaveBeenCalled();
     },
   );
 
-  it("menunggu pemulihan sesi tanpa memperlihatkan data contoh", () => {
+  it("menunggu pemulihan sesi dengan keadaan kosong", () => {
     authState = { user: null, ready: true, loading: true };
     const { result, rerender } = renderFinance();
-    expect(result.current.isDemo).toBe(false);
     expect(result.current.transactions).toEqual([]);
     authState = { ...authState, loading: false };
     rerender();
-    expect(result.current.isDemo).toBe(true);
+    expect(result.current.transactions).toEqual([]);
   });
 
-  it("menolak tulis dan hapus demo sebelum memanggil service", async () => {
+  it("menolak tulis dan hapus tanpa login sebelum memanggil service", async () => {
     const { result } = renderFinance();
     await act(async () => {
       await expect(
         result.current.saveRecord("wallets", { name: "Contoh" }),
       ).rejects.toThrow("Masuk");
       await expect(
-        result.current.removeRecord("wallets", "demo-wallet"),
+        result.current.removeRecord("wallets", "wallet-id"),
       ).rejects.toThrow("Masuk");
     });
     expect(services.wallets.save).not.toHaveBeenCalled();
     expect(services.wallets.remove).not.toHaveBeenCalled();
-    expect(result.current.wallets.length).toBeGreaterThanOrEqual(2);
+    expect(result.current.wallets).toEqual([]);
   });
 
   it("mempertahankan akun kosong sebagai kosong", async () => {
@@ -138,14 +144,13 @@ describe("batas data contoh dan data akun", () => {
     const { result } = renderFinance();
     await waitFor(() => expect(services.profile.list).toHaveBeenCalledOnce());
     await waitFor(() => expect(result.current.isLoading).toBe(false));
-    expect(result.current.isDemo).toBe(false);
     expect(result.current.canWrite).toBe(true);
     for (const name of ["transactions", "wallets", "budgets", "goals"])
       expect(result.current[name]).toEqual([]);
     expect(result.current.profile).toEqual({});
   });
 
-  it("memunculkan kesalahan akun tanpa menggantinya dengan demo", async () => {
+  it("memunculkan kesalahan akun tanpa membuat transaksi pengganti", async () => {
     const failure = new Error("Koneksi gagal");
     services.transactions.list.mockRejectedValue(failure);
     authState = { user: { uid: "user-error" }, ready: true, loading: false };
@@ -153,29 +158,25 @@ describe("batas data contoh dan data akun", () => {
     await waitFor(() => expect(result.current.error).toBe(failure), {
       timeout: 3000,
     });
-    expect(result.current.isDemo).toBe(false);
     expect(result.current.transactions).toEqual([]);
   });
 
-  it("mengganti demo dengan data pemilik akun lalu mengembalikan demo saat keluar", async () => {
+  it("memuat transaksi milik akun dan mengosongkan tampilan saat keluar", async () => {
     const accountRows = [{ id: "owned", name: "Catatan akun", amount: 10000 }];
     services.transactions.list.mockResolvedValue(accountRows);
     const { result, rerender } = renderFinance();
-    expect(result.current.isDemo).toBe(true);
     authState = { user: { uid: "owner" }, ready: true, loading: false };
     rerender();
     await waitFor(() =>
       expect(result.current.transactions).toEqual(accountRows),
     );
-    expect(result.current.isDemo).toBe(false);
     await act(async () => {
       await result.current.saveRecord("wallets", { name: "Wallet akun" });
     });
     expect(services.wallets.save).toHaveBeenCalledWith({ name: "Wallet akun" });
     authState = { user: null, ready: true, loading: false };
     rerender();
-    expect(result.current.isDemo).toBe(true);
-    expect(result.current.transactions).not.toContainEqual(accountRows[0]);
+    expect(result.current.transactions).toEqual([]);
     expect(result.current.canWrite).toBe(false);
   });
 
@@ -202,7 +203,6 @@ describe("batas data contoh dan data akun", () => {
     const { result } = renderFinance();
     await waitFor(() => expect(result.current.error).toBe(failure));
     expect(result.current.canWrite).toBe(false);
-    expect(result.current.isDemo).toBe(false);
     expect(result.current.transactions).toEqual([]);
     expect(result.current.profile).toEqual({});
     for (const service of Object.values(services))

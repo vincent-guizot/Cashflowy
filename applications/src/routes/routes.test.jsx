@@ -86,7 +86,7 @@ describe("real route integration without Firebase configuration", () => {
   });
 
   it.each([
-    ["/", /Halo, Vincent!/],
+    ["/", /Halo, teman baru!/],
     ["/splash", /Uangmu, ceritamu/],
     ["/onboarding/1", "Kelola Keuangan Lebih Mudah"],
     ["/onboarding/2", "Pantau Setiap Pengeluaran"],
@@ -101,10 +101,7 @@ describe("real route integration without Firebase configuration", () => {
     ["/transactions/new", "Tambah Transaksi"],
     ["/transactions/search", "Cari Transaksi"],
     ["/transactions/filter", "Filter Transaksi"],
-    ["/transactions/demo-transfer-cash", "Detail Transaksi"],
-    ["/transactions/demo-transfer-cash/edit", "Edit Transaksi"],
     ["/wallets", "Wallet Kamu"],
-    ["/wallets/demo-wallet-bank", "Detail Wallet"],
     ["/goals", "Tujuan Tabungan"],
     ["/reports", "Laporan keuangan"],
     ["/reports/income", "Laporan pemasukan"],
@@ -115,7 +112,6 @@ describe("real route integration without Firebase configuration", () => {
     ["/reports/custom", "Laporan kustom"],
     ["/budgets", "Budget bulanan"],
     ["/budgets/new", "Tambah budget"],
-    ["/budgets/demo-budget-food/edit", "Edit budget"],
     ["/budgets/alerts", "Peringatan budget"],
     ["/budgets/history", "Riwayat budget"],
     ["/budgets/calendar", "Kalender budget"],
@@ -175,7 +171,7 @@ describe("real route integration without Firebase configuration", () => {
   it("navigates from Home through Activity to search and transaction entry", async () => {
     const user = userEvent.setup();
     renderApp();
-    await screen.findByRole("heading", { name: /Halo, Vincent!/ });
+    await screen.findByRole("heading", { name: /Halo, teman baru!/ });
     await user.click(
       within(
         screen.getByRole("navigation", { name: "Navigasi utama" }),
@@ -184,10 +180,10 @@ describe("real route integration without Firebase configuration", () => {
     await screen.findByRole("heading", { name: "Semua Transaksi" });
     await user.click(screen.getByRole("link", { name: "Cari transaksi" }));
     await screen.findByRole("heading", { name: "Cari Transaksi" });
-    expect(screen.queryByText("0 transaksi ditemukan")).not.toBeInTheDocument();
+    expect(screen.getByText("0 transaksi ditemukan")).toBeInTheDocument();
     await user.type(
       screen.getByRole("textbox", { name: "Cari nama atau catatan transaksi" }),
-      "tidak-ada-demo-xyz",
+      "tidak-ada-transaksi",
     );
     expect(screen.getByText("0 transaksi ditemukan")).toBeInTheDocument();
     await user.click(
@@ -204,7 +200,7 @@ describe("real route integration without Firebase configuration", () => {
   it("keeps exactly one bottom navigation item current after Profile and nested Reports navigation", async () => {
     const user = userEvent.setup();
     renderApp();
-    await screen.findByRole("heading", { name: /Halo, Vincent!/ });
+    await screen.findByRole("heading", { name: /Halo, teman baru!/ });
     const expectCurrent = (name) => {
       const navigation = screen.getByRole("navigation", {
         name: "Navigasi utama",
@@ -234,7 +230,7 @@ describe("real route integration without Firebase configuration", () => {
     expectCurrent("Reports");
   });
 
-  it("opens notifications from the shared header and follows actual budget and goal updates", async () => {
+  it("opens notifications from the shared header without sample notifications", async () => {
     const user = userEvent.setup();
     renderApp("/profile");
     await screen.findByRole("heading", { name: "Profil Saya", level: 1 });
@@ -242,44 +238,18 @@ describe("real route integration without Firebase configuration", () => {
       screen.getByRole("link", { name: "Notifikasi", exact: true }),
     );
     await screen.findByRole("heading", { name: "Notifikasi", level: 1 });
-    await user.click(
-      screen.getByRole("link", {
-        name: "Makanan & Minuman mendekati batas",
-        exact: true,
-      }),
-    );
-    await screen.findByRole("heading", { name: "Edit budget", level: 1 });
-    expect(screen.getByRole("textbox", { name: "Nama budget" })).toHaveValue(
-      "Makanan & Minuman",
-    );
-    expect(
-      screen.getByRole("button", { name: "Simpan budget" }),
-    ).toBeDisabled();
-    await user.click(
-      screen.getByRole("link", { name: "Notifikasi", exact: true }),
-    );
-    await screen.findByRole("heading", { name: "Notifikasi", level: 1 });
-    await user.click(
-      screen.getByRole("link", {
-        name: "Dana Darurat semakin dekat",
-        exact: true,
-      }),
-    );
-    await screen.findByRole("heading", { name: "Tujuan Tabungan", level: 1 });
-    expect(
-      screen.getByRole("progressbar", { name: "Kemajuan Dana Darurat" }),
-    ).toHaveAttribute("aria-valuenow", "40");
+    expect(screen.getByText("Belum ada pembaruan")).toBeInTheDocument();
   });
 
-  it("opens the populated Wallet feature and its read-only creation form", async () => {
+  it("opens the empty Wallet feature and its read-only creation form", async () => {
     const user = userEvent.setup();
     renderApp();
-    await screen.findByRole("heading", { name: /Halo, Vincent!/ });
+    await screen.findByRole("heading", { name: /Halo, teman baru!/ });
     await user.click(screen.getByRole("link", { name: "Wallet", exact: true }));
     await screen.findByRole("heading", { name: "Wallet Kamu" });
     expect(
-      screen.queryByText("Rumah pertama untuk uangmu"),
-    ).not.toBeInTheDocument();
+      screen.getByText("Rumah pertama untuk uangmu"),
+    ).toBeInTheDocument();
     await user.click(
       screen.getByRole("button", { name: "Tambah", exact: true }),
     );
@@ -292,102 +262,24 @@ describe("real route integration without Firebase configuration", () => {
     ).toBeDisabled();
   });
 
-  it("opens a demo transfer with its source and destination wallets", async () => {
-    const user = userEvent.setup();
-    renderApp("/transactions");
-    await user.click(
-      await screen.findByRole("link", { name: /Isi uang tunai/ }),
-    );
-    await screen.findByRole("heading", { name: "Detail Transaksi", level: 1 });
-    expect(
-      screen.getByRole("heading", { name: "Isi uang tunai", level: 2 }),
-    ).toBeInTheDocument();
-    expect(screen.getByText("Rekening Utama")).toBeInTheDocument();
-    expect(screen.getByText("Dompet Tunai")).toBeInTheDocument();
-    expect(screen.getByText("Wallet tujuan")).toBeInTheDocument();
-    expect(
-      screen.queryByRole("complementary", { name: "Mode demo" }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Hapus", exact: true }),
-    ).toBeDisabled();
-    await user.click(screen.getByRole("link", { name: "Edit Transaksi" }));
-    await screen.findByRole("heading", { name: "Edit Transaksi", level: 1 });
-    expect(
-      screen.getByRole("button", { name: "Simpan Perubahan" }),
-    ).toBeDisabled();
-  });
-
-  it("opens a demo wallet and its current-month transaction history", async () => {
-    const user = userEvent.setup();
-    renderApp("/wallets");
-    await user.click(
-      await screen.findByRole("link", { name: /Rekening Utama/ }),
-    );
-    await screen.findByRole("heading", { name: "Detail Wallet", level: 1 });
-    expect(
-      screen.getByRole("heading", { name: "Rekening Utama", level: 2 }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: /Gaji bulanan/ }),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Hapus Wallet" })).toBeDisabled();
-    expect(
-      screen.queryByText("Belum ada aktivitas wallet bulan ini"),
-    ).not.toBeInTheDocument();
-  });
-
-  it("shows a populated category report with an available export", async () => {
+  it("shows the empty category distribution without sample data", async () => {
     renderApp("/reports/categories");
     expect(
-      await screen.findByRole("img", {
-        name: "Distribusi pengeluaran per kategori",
-      }),
+      await screen.findByText("Belum ada distribusi kategori"),
     ).toBeInTheDocument();
-    expect(screen.getByText("Makanan & Minuman")).toBeInTheDocument();
-    expect(screen.getByText("Transportasi")).toBeInTheDocument();
     expect(
-      screen.queryByText("Belum ada distribusi kategori"),
+      screen.queryByRole("img", { name: "Distribusi pengeluaran per kategori" }),
     ).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Ekspor CSV" })).toBeEnabled();
   });
 
   it.each([
     ["/budgets", "Budget bulanan"],
     ["/goals", "Tujuan Tabungan"],
-  ])(
-    "shows at least two meaningful progress examples at %s",
-    async (path, heading) => {
-      renderApp(path);
-      await screen.findByRole("heading", { name: heading, level: 1 });
-      const progress = screen.getAllByRole("progressbar");
-      expect(progress.length).toBeGreaterThanOrEqual(2);
-      for (const bar of progress) {
-        const value = Number(bar.getAttribute("aria-valuenow"));
-        expect(value).toBeGreaterThan(0);
-        expect(value).toBeLessThanOrEqual(100);
-      }
-      expect(
-        screen.queryByRole("complementary", { name: "Mode demo" }),
-      ).not.toBeInTheDocument();
-      if (path === "/goals") {
-        for (const button of screen.getAllByRole("button", {
-          name: /^Hapus /,
-        })) {
-          expect(button).toBeDisabled();
-        }
-      } else {
-        const user = userEvent.setup();
-        await user.click(
-          screen.getByRole("link", { name: /^Makanan & Minuman/ }),
-        );
-        await screen.findByRole("heading", { name: "Edit budget", level: 1 });
-        expect(
-          screen.getByRole("button", { name: "Simpan budget" }),
-        ).toBeDisabled();
-      }
-    },
-  );
+  ])("does not invent progress at %s", async (path, heading) => {
+    renderApp(path);
+    await screen.findByRole("heading", { name: heading, level: 1 });
+    expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
+  });
 
   it("follows all onboarding steps to the real registration form", async () => {
     const user = userEvent.setup();

@@ -18,9 +18,6 @@ import {
   monthlySummariesService,
 } from "@/services/firestore/catalog.service";
 import { cashflowyCommand } from "@/services/firestore/command";
-import { createDemoFinance } from "@/services/demo/finance";
-import { CATEGORIES } from "@/constants/finance";
-import { today } from "@/helpers/format";
 import { auth as firebaseAuth } from "@/firebase";
 const services = {
   transactions: transactionsService,
@@ -36,24 +33,6 @@ const services = {
 };
 const NAMES = Object.keys(services);
 const EMPTY = [];
-const demoTemplates = [
-  "Personal Budget",
-  "Family Budget",
-  "Business Budget",
-  "Student Budget",
-  "Travel Budget",
-  "Healthy Lifestyle Budget",
-  "Event Budget",
-].map((name, index) => ({
-  id: "demo-template-" + index,
-  name,
-  description: "Contoh rencana anggaran untuk dijelajahi.",
-  type: "personal",
-  categories: [
-    { categoryId: "food", percentage: 50 },
-    { categoryId: "transport", percentage: 50 },
-  ],
-}));
 export function useFinance() {
   const { user, ready, loading: authLoading, sessionVersion = 0 } = useAuth();
   const client = useQueryClient();
@@ -69,12 +48,6 @@ export function useFinance() {
       throw error;
     }
   };
-  const isDemo = !uid && !authLoading;
-  const demoDay = today();
-  const demo = useMemo(
-    () => (isDemo ? createDemoFinance(new Date(demoDay + "T12:00:00")) : null),
-    [isDemo, demoDay],
-  );
   const initialized = useQuery({
     queryKey: ["finance-initialize", uid, sessionVersion],
     queryFn: async () => {
@@ -177,19 +150,16 @@ export function useFinance() {
     user,
     firebaseReady: ready,
     canWrite,
-    isDemo,
-    transactions: demo?.transactions || transactionRows,
-    wallets: demo?.wallets || data.wallets,
-    budgets: demo?.budgets || data.budgets,
-    goals:
-      demo?.goals || data.goals.filter((goal) => goal.status !== "cancelled"),
+    transactions: transactionRows,
+    wallets: data.wallets,
+    budgets: data.budgets,
+    goals: data.goals.filter((goal) => goal.status !== "cancelled"),
     profile:
-      demo?.profile ||
       data.profile.find((item) => item.id === "settings") ||
       {},
-    categories: isDemo ? CATEGORIES : data.categories,
+    categories: data.categories,
     budgetTemplates: data.budgetTemplates,
-    systemTemplates: isDemo ? demoTemplates : data.systemTemplates,
+    systemTemplates: data.systemTemplates,
     notifications: data.notifications,
     monthlySummaries: data.monthlySummaries,
     isLoading:
