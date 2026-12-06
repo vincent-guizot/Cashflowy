@@ -8,18 +8,17 @@ import {
   PageHeader,
   StatCard,
 } from "@/components/shared";
-import { CATEGORIES } from "@/constants/finance";
 import { ASSETS } from "@/constants/assets";
 import { useFinance } from "@/hooks/useFinance";
 import { filterTransactions, getTotals, monthKey } from "@/helpers/finance";
 import { formatMoney } from "@/helpers/format";
 
 export default function FinancialSummaryPage() {
-  const { transactions } = useFinance();
+  const { transactions, categories } = useFinance();
   const [month, setMonth] = useState(monthKey());
   const rows = filterTransactions(transactions, { month });
   const totals = getTotals(rows);
-  const groups = CATEGORIES.map((category) => ({
+  const groups = categories.map((category) => ({
     ...category,
     amount: rows
       .filter((row) => row.type === "expense" && row.categoryId === category.id)

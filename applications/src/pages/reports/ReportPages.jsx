@@ -687,7 +687,7 @@ export function CategoryReportPage() {
 }
 
 export function CustomReportPage() {
-  const { transactions, wallets } = useFinance();
+  const { transactions, wallets, categories } = useFinance();
   const [filters, setFilters] = useState({
     start: `${monthKey(new Date())}-01`,
     end: new Date().toLocaleDateString("en-CA"),
@@ -771,7 +771,7 @@ export function CustomReportPage() {
                   onChange={(event) => set("categoryId", event.target.value)}
                 >
                   <option value="">Semua kategori</option>
-                  {CATEGORIES.map((item) => (
+                  {categories.map((item) => (
                     <option value={item.id} key={item.id}>
                       {item.name}
                     </option>

@@ -39,7 +39,7 @@ vi.mock("@/components/shared", () => ({
 }));
 
 beforeEach(() => {
-  finance.current = { transactions: [], wallets: [] };
+  finance.current = { transactions: [], wallets: [], categories: [] };
 });
 afterEach(() => {
   cleanup();
@@ -91,6 +91,7 @@ describe("rapor berdasarkan transaksi nyata", () => {
 
   it("mengekspor hasil filter saja dan menetralkan formula dari nama transaksi", async () => {
     const user = userEvent.setup();
+    finance.current.categories = [{ id: "food", name: "Makan Kantor" }];
     finance.current.transactions = [
       {
         id: "one",
@@ -125,6 +126,7 @@ describe("rapor berdasarkan transaksi nyata", () => {
         <CustomReportPage />
       </MemoryRouter>,
     );
+    await user.selectOptions(screen.getByLabelText("Kategori"), "Makan Kantor");
     await user.click(
       screen.getByRole("button", { name: "Dari tanggal", exact: true }),
     );
