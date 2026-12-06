@@ -19,7 +19,7 @@ UID dari token Auth yang diverifikasi.
 
 `createCommandService(db)` mengekspor fungsi
 `executeCommand({ auth, requestId, action, payload })` untuk handler dan pengujian
-integrasi. `createCallableHandler(executeCommand)` memvalidasi envelope dan
+integrasi. `src/callable-handler.js` memvalidasi envelope dan
 mengubah error domain menjadi `HttpsError` tanpa membocorkan error internal.
 
 Setiap operasi berjalan dalam satu transaksi Firestore. Dokumen pengguna dibaca

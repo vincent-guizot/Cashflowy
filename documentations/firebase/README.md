@@ -18,7 +18,7 @@ Profil berada pada dokumen user, preferensi pada settings/general dan budgetSett
 
 ## Otorisasi dan backend
 
-Semua baca memerlukan UID pemilik dan claim privatestackApps.cashflowy=true; client tidak dapat memberi claim sendiri. Seluruh write Cashflowy ditolak rules dan menggunakan callable **cashflowyCommand**, region asia-southeast2. Backend memvalidasi payload, referensi, nominal rupiah bulat, idempotency requestId, serta perubahan agregat. Pengguna yang belum memiliki izin menerima error; data demo tidak menggantikan data akun yang gagal dimuat.
+Pembacaan catatan pribadi memerlukan UID pemilik dan claim `privatestackApps.cashflowy=true`. Penulisan Cashflowy menggunakan backend **cashflowyCommand**. Backend memvalidasi payload, referensi, nominal rupiah bulat, request ID, dan perubahan agregat. Tampilan kembali kosong saat pengguna keluar. Gagal memuat akun menampilkan pesan kesalahan.
 
 Konfigurasi CLI Cashflowy ada di `applications/firebase.json` dan menunjuk rules serta satu berkas indeks gabungan di `src/firebase/privatestack/`. Rules khusus Cashflowy di `src/firebase/firestore.rules` dipakai untuk tes emulator. MouthJournal menyimpan salinan konfigurasi gabungan di `firebase/privatestack/` pada repositorinya. Sinkronkan kedua salinan sebelum rilis rules database bersama.
 
@@ -54,6 +54,40 @@ Seed sistem dipisahkan dari initialize pengguna. Runner `src/firebase/functions/
 
 ## Status produksi
 
-Implementasi ini tidak men-deploy rules, indeks, atau callable, tidak menghubungkan billing, serta tidak mengisi data produksi. Resource TownHall yang sudah dibuat tetap dipakai. Snapshot metadata dan hasil tes pada tahap V1 tersedia di [firestore-v1-verification.json](firestore-v1-verification.json). Lihat [laporan penyiapan TownHall](privatestack-setup.md) dan [snapshot verifikasi proyek](privatestack-verification.json) untuk riwayat registrasi aplikasi.
+### Mode Spark dengan backend di PC
 
-Pengaktifan produksi memerlukan persetujuan deploy backend/rules/index, provider Authentication, alur pemberian entitlement tepercaya, dan seed katalog administrator yang ditinjau. Deployment Cloud Functions memerlukan paket Blaze; perubahan billing harus disetujui pemilik terlebih dahulu. Tidak ada upgrade paket dilakukan. Lihat [dokumentasi Firebase](https://firebase.google.com/docs/functions/get-started).
+TownHall dapat tetap di Spark. Cashflowy menjalankan backend Node.js di
+`127.0.0.1:5576` dan memakai Firebase Auth serta Firestore TownHall untuk
+login dan penyimpanan. Mode ini tidak memerlukan Cloud Functions di cloud.
+Browser Cashflowy dan backend harus berjalan di PC yang sama.
+
+Provider Email/Password, rules, dan 10 indeks Firestore gabungan sudah aktif di
+TownHall pada paket Spark. Sebelum menggunakan akun nyata, siapkan
+[Application Default Credentials](https://docs.cloud.google.com/docs/authentication/set-up-adc-local-dev-environment)
+untuk backend dan izin aplikasi `privatestackApps.cashflowy` pada akun.
+
+Dari `applications/`, jalankan backend dengan `npm run backend:spark`.
+Pada terminal frontend, gunakan konfigurasi TownHall di `.env.local` dan jalankan:
+
+```powershell
+npm run dev
+```
+
+Tetapkan `VITE_USE_FIREBASE_EMULATORS=false` untuk koneksi TownHall. Cashflowy
+menggunakan backend lokal secara default untuk koneksi ini. Backend
+memverifikasi token Auth di server dan hanya menerima origin lokal Cashflowy.
+Perubahan saldo tetap diproses secara atomik oleh service yang sama.
+
+Untuk memverifikasi backend lokal dengan Auth dan Firestore emulator:
+
+```powershell
+$env:CASHFLOWY_TEST_BACKEND = 'local'
+firebase emulators:exec --only auth,firestore --project demo-cashflowy 'npm exec -- vitest run --config vitest.database.config.js'
+Remove-Item Env:CASHFLOWY_TEST_BACKEND
+```
+
+### Cloud Functions
+
+TownHall menggunakan mode Spark dengan backend di PC. API Cloud Functions
+dan billing nonaktif. Lihat [laporan penyiapan TownHall](privatestack-setup.md)
+dan [snapshot verifikasi V1](firestore-v1-verification.json) untuk riwayat proyek.

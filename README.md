@@ -23,9 +23,8 @@ npm ci
 npm run dev
 ```
 
-Buka `http://127.0.0.1:5575`. Saat belum masuk, halaman menampilkan data demo
-baca saja untuk pratinjau. Akun yang sudah masuk memakai datanya sendiri;
-data kosong dan kegagalan layanan tetap ditampilkan apa adanya.
+Buka `http://127.0.0.1:5575`. Masuk untuk memuat catatan akun dari Firestore.
+Halaman menampilkan keadaan kosong saat belum ada data.
 
 Untuk mengaktifkan akun dan data, salin `applications/.env.example` ke
 `applications/.env.local` dan ikuti [panduan Firebase](documentations/firebase/README.md).

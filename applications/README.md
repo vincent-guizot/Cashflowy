@@ -48,15 +48,9 @@ pesan kesalahan agar alamat aplikasi tetap konsisten.
 
 ## Firebase
 
-Saat belum login, aplikasi menampilkan **mode demo** dengan data contoh yang
-terhubung antarhalaman: wallet, pemasukan, pengeluaran, transfer, budget, dan
-tujuan tabungan. Tersedia minimal dua item per jenis utama serta riwayat enam
-bulan untuk mencoba grafik, filter, detail, dan ekspor laporan. Tanggal mengikuti
-periode saat aplikasi dibuka. Sumber data berada di `src/services/demo/finance.js`.
-
-Mode demo hanya untuk pratinjau; penyimpanan dan penghapusan tetap nonaktif.
-Data contoh tidak dikirim ke Firebase. Setelah login, aplikasi menggunakan data
-akun saja; koleksi kosong dan kegagalan koneksi tetap ditampilkan apa adanya.
+Halaman keuangan menampilkan data Firestore milik akun yang sedang masuk.
+Saat keluar, tampilan kembali kosong. Jika pembacaan Firestore gagal, aplikasi
+menampilkan pesan kesalahan.
 
 Salin `.env.example` ke `.env.local`, isi konfigurasi proyek milik Anda,
 lalu restart Vite. File environment lokal diabaikan Git. Konfigurasi hardcoded

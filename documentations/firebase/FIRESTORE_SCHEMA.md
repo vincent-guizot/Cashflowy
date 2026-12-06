@@ -155,6 +155,7 @@ Contoh berikut bersifat ilustratif, bukan seed data produksi:
 | Field | Tipe | Ketentuan |
 | --- | --- | --- |
 | `name` | string | Wajib, maksimal 80 karakter |
+| `description` | string | Opsional, maksimal 250 karakter. Dokumen lama bisa belum memiliki field ini. |
 | `type` | enum | Wajib, `income` atau `expense` |
 | `icon`, `color` | string | Wajib, masing-masing maksimal 40 karakter |
 | `isDefault` | boolean | Wajib; ditentukan backend, bukan input client |
@@ -162,9 +163,10 @@ Contoh berikut bersifat ilustratif, bukan seed data produksi:
 | `sortOrder` | integer | Wajib, rentang 0–100000 |
 | `createdAt`, `updatedAt` | Timestamp | Wajib |
 
-Terdapat 13 kategori awal: `food`, `transport`, `shopping`, `bills`, `home`,
-`health`, `education`, `salary`, `freelance`, `investment`, `gift`,
-`other-income`, dan `other-expense`. Transfer tidak membutuhkan kategori.
+Katalog awal mencakup 15 pengeluaran dan 8 pemasukan. Keduanya punya kategori
+Lainnya dengan ID terpisah. Kategori pengeluaran `wallet` ditujukan untuk biaya
+layanan e-wallet seperti OVO dan GoPay. Perpindahan saldo antar dompet sendiri
+dicatat sebagai transfer. Deskripsi kategori berbeda dari catatan transaksi.
 Kategori buatan pengguna menggunakan schema yang sama dengan `isDefault=false`.
 Jenis income/expense tidak dapat diganti setelah kategori dibuat. Perintah
 hapus menonaktifkan kategori dan tetap mempertahankan dokumennya, sehingga
@@ -407,7 +409,7 @@ dan ringkasan server tanpa mengubah kebenaran saldo.
 
 ## Inisialisasi dan seed
 
-`initialize` membuat hanya dokumen profil/default yang belum ada: 13 kategori,
+`initialize` membuat hanya dokumen profil/default yang belum ada: 23 kategori,
 `settings/general`, dan `budgetSettings/default`. Ia tidak menimpa data yang
 sudah disesuaikan, tidak mengarang transaksi/saldo, dan tidak membuat wallet.
 Wallet awal tetap berasal dari pilihan pengguna pada halaman Setup.
