@@ -120,10 +120,16 @@ describe("SetupPage", () => {
       </MemoryRouter>,
     );
     await user.click(screen.getByRole("button", { name: "Tambah Wallet" }));
-    await user.type(screen.getAllByLabelText("Nama wallet")[1], "BCA");
+    await user.type(screen.getAllByLabelText("Nama wallet")[1], "GoPay harian");
+    await user.selectOptions(screen.getAllByLabelText("Jenis")[1], "ewallet");
+    await user.selectOptions(
+      screen.getByLabelText("Penyedia e-wallet"),
+      "GoPay",
+    );
     await user.click(screen.getByRole("button", { name: "Simpan & Mulai" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("wallet kedua");
     expect(screen.getAllByLabelText("Nama wallet")).toHaveLength(2);
+    expect(screen.getByLabelText("Penyedia e-wallet")).toHaveValue("GoPay");
     expect(
       screen.getByRole("button", { name: "Simpan & Mulai" }),
     ).toBeEnabled();
@@ -137,5 +143,9 @@ describe("SetupPage", () => {
       "setup-wallet-0",
       "setup-wallet-1",
     ]);
+    expect(finance.saveRecord).toHaveBeenLastCalledWith(
+      "wallets",
+      expect.objectContaining({ kind: "ewallet", provider: "GoPay" }),
+    );
   });
 });

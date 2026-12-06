@@ -247,9 +247,7 @@ describe("real route integration without Firebase configuration", () => {
     await screen.findByRole("heading", { name: /Halo, teman baru!/ });
     await user.click(screen.getByRole("link", { name: "Wallet", exact: true }));
     await screen.findByRole("heading", { name: "Wallet Kamu" });
-    expect(
-      screen.getByText("Rumah pertama untuk uangmu"),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Rumah pertama untuk uangmu")).toBeInTheDocument();
     await user.click(
       screen.getByRole("button", { name: "Tambah", exact: true }),
     );
@@ -257,6 +255,13 @@ describe("real route integration without Firebase configuration", () => {
       screen.getByRole("heading", { name: "Wallet Baru" }),
     ).toBeInTheDocument();
     expect(screen.getByLabelText("Nama wallet")).toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText("Jenis wallet"), "ewallet");
+    const providers = screen.getByLabelText("Penyedia e-wallet");
+    expect(
+      Array.from(providers.options)
+        .slice(1)
+        .map((option) => option.value),
+    ).toEqual(["OVO", "GoPay", "DANA", "LinkAja", "ShopeePay"]);
     expect(
       screen.getByRole("button", { name: "Simpan Wallet" }),
     ).toBeDisabled();
@@ -268,7 +273,9 @@ describe("real route integration without Firebase configuration", () => {
       await screen.findByText("Belum ada distribusi kategori"),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole("img", { name: "Distribusi pengeluaran per kategori" }),
+      screen.queryByRole("img", {
+        name: "Distribusi pengeluaran per kategori",
+      }),
     ).not.toBeInTheDocument();
   });
 

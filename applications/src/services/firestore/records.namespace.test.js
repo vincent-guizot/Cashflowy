@@ -68,6 +68,7 @@ describe("Cashflowy V1 namespace and trusted commands", () => {
       id: "cash",
       name: "Tunai",
       kind: "ewallet",
+      provider: "GoPay",
       openingBalance: 0,
       currentBalance: 999999,
     });
@@ -76,6 +77,7 @@ describe("Cashflowy V1 namespace and trusted commands", () => {
       expect.objectContaining({
         id: "cash",
         type: "e_wallet",
+        provider: "GoPay",
         initialBalance: 0,
       }),
       { expectedUid: "alice" },

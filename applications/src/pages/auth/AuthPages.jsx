@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
-import { useFieldArray, useForm } from "react-hook-form";
+import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import {
@@ -21,7 +21,9 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { BrandHeader } from "@/components/shared";
+import { EwalletProviderField } from "@/components/EwalletProviderField";
 import { ASSETS } from "@/constants/assets";
+import googleLogo from "@/assets/images/google-auth-logo.svg";
 import { useAuth } from "@/hooks/useAuth";
 import { useFinance } from "@/hooks/useFinance";
 
@@ -64,6 +66,7 @@ const walletSchema = z.object({
           .min(0, "Saldo awal tidak boleh negatif.")
           .max(9_000_000_000_000, "Nominal terlalu besar."),
         kind: z.enum(["cash", "bank", "ewallet"]),
+        provider: z.string().max(100).optional(),
       }),
     )
     .min(1, "Tambahkan minimal satu wallet."),
@@ -204,12 +207,7 @@ function SocialLogin({ disabled }) {
           disabled={disabled || !!pending}
           onClick={() => social("google")}
         >
-          <span
-            className="text-base font-bold text-blue-500"
-            aria-hidden="true"
-          >
-            G
-          </span>
+          <img src={googleLogo} alt="" className="size-5 shrink-0" />
           {pending === "google" ? "Menghubungkan…" : "Google"}
         </Button>
         <Button
@@ -222,7 +220,7 @@ function SocialLogin({ disabled }) {
           <svg
             aria-hidden="true"
             viewBox="0 0 24 24"
-            className="size-4 fill-current"
+            className="size-5 fill-black"
           >
             <path d="M16.37 1.43c.11 1.1-.38 2.19-1.03 2.99-.69.85-1.82 1.5-2.93 1.42-.14-1.08.41-2.2 1.05-2.89.71-.8 1.93-1.4 2.91-1.52ZM20.6 17.57c-.5 1.13-.74 1.64-1.39 2.64-.91 1.4-2.19 3.14-3.77 3.15-1.4.01-1.76-.91-3.65-.9-1.89.01-2.29.91-3.69.9-1.57-.02-2.79-1.59-3.7-2.99-2.55-3.92-2.82-8.53-1.25-10.98 1.11-1.74 2.87-2.76 4.52-2.76 1.68 0 2.73.92 4.12.92 1.35 0 2.17-.92 4.1-.92 1.47 0 3.02.8 4.13 2.19-3.63 1.99-3.04 7.16.58 8.75Z" />
           </svg>
@@ -525,14 +523,17 @@ export function SetupPage() {
     control,
     name: "wallets",
   });
+  const walletRows = useWatch({ control, name: "wallets" });
   async function submit(values) {
     setSetupStarted(true);
     setSaveError("");
     try {
       // Each wallet receives a stable ID so a retried setup does not duplicate it.
       for (let index = 0; index < values.wallets.length; index += 1) {
+        const { provider, ...wallet } = values.wallets[index];
         await saveRecord("wallets", {
-          ...values.wallets[index],
+          ...wallet,
+          ...(wallet.kind === "ewallet" && provider ? { provider } : {}),
           id: `setup-wallet-${index}`,
           color: ["#ff913d", "#40ace3", "#a779e9"][index % 3],
         });
@@ -650,6 +651,11 @@ export function SetupPage() {
                   error={errors.wallets?.[index]?.openingBalance}
                 />
               </div>
+              {walletRows?.[index]?.kind === "ewallet" && (
+                <EwalletProviderField
+                  registration={register(`wallets.${index}.provider`)}
+                />
+              )}
             </fieldset>
           ))}
           <Button

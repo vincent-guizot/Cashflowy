@@ -3,11 +3,9 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   Banknote,
   Building2,
-  CreditCard,
   ChevronRight,
   Pencil,
   Plus,
-  Smartphone,
   Trash2,
   Wallet,
   X,
@@ -18,6 +16,8 @@ import { z } from "zod";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { WalletIcon } from "@/components/WalletIcon";
+import { EwalletProviderField } from "@/components/EwalletProviderField";
 import { MonthPicker } from "@/components/ui/date-picker";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -29,6 +29,7 @@ import {
   TransactionList,
 } from "@/components/shared";
 import { ASSETS } from "@/constants/assets";
+import { ewalletProvider } from "@/constants/wallet";
 import { formatMoney } from "@/helpers/format";
 import { getTotals, monthKey, walletBalance } from "@/helpers/finance";
 import { useFinance } from "@/hooks/useFinance";
@@ -41,6 +42,7 @@ const walletSchema = z.object({
     .min(2, "Nama minimal 2 karakter.")
     .max(50, "Nama maksimal 50 karakter."),
   kind: z.enum(["cash", "bank", "ewallet", "credit_card"]),
+  provider: z.string().max(100).optional(),
   openingBalance: z.coerce
     .number()
     .int("Gunakan rupiah bulat.")
@@ -48,43 +50,56 @@ const walletSchema = z.object({
     .max(9_000_000_000_000, "Nominal terlalu besar."),
   color: z.string().regex(/^#[0-9a-fA-F]{6}$/, "Pilih warna valid."),
 });
-const kinds = {
-  cash: { label: "Uang tunai", Icon: Banknote },
-  bank: { label: "Rekening bank", Icon: Building2 },
-  ewallet: { label: "E-wallet", Icon: Smartphone },
-  credit_card: { label: "Kartu kredit", Icon: CreditCard },
+const kindLabels = {
+  cash: "Uang tunai",
+  bank: "Rekening bank",
+  ewallet: "E-wallet",
+  credit_card: "Kartu kredit",
 };
+
+function walletFormValues(wallet) {
+  return {
+    name: wallet?.name || "",
+    kind: wallet?.kind || "cash",
+    provider: ewalletProvider(wallet),
+    openingBalance: wallet?.openingBalance || 0,
+    color: wallet?.color || "#28a8df",
+  };
+}
+
+function walletKindLabel(wallet) {
+  const kind = kindLabels[wallet.kind] || "Wallet";
+  const provider = ewalletProvider(wallet);
+  return provider && provider !== wallet.name ? `${kind} · ${provider}` : kind;
+}
 
 function WalletEditor({ wallet, onClose }) {
   const draftId = useRef(newRecordId());
-  const { canWrite, firebaseReady, saveRecord } = useFinance();
+  const { canRead, canWrite, firebaseReady, saveRecord } = useFinance();
   const {
     register,
+    watch,
     handleSubmit,
     reset,
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(walletSchema),
-    defaultValues: {
-      name: wallet?.name || "",
-      kind: wallet?.kind || "cash",
-      openingBalance: wallet?.openingBalance || 0,
-      color: wallet?.color || "#28a8df",
-    },
+    defaultValues: walletFormValues(wallet),
   });
   useEffect(() => {
-    reset({
-      name: wallet?.name || "",
-      kind: wallet?.kind || "cash",
-      openingBalance: wallet?.openingBalance || 0,
-      color: wallet?.color || "#28a8df",
-    });
+    reset(walletFormValues(wallet));
   }, [wallet, reset]);
   const submit = async (values) => {
     if (!canWrite) return;
     try {
       await saveRecord("wallets", {
         ...values,
+        provider:
+          values.kind === "ewallet"
+            ? values.provider || null
+            : values.kind === wallet?.kind
+              ? (wallet.provider ?? null)
+              : null,
         id: wallet?.id || draftId.current,
       });
       toast.success(wallet ? "Wallet diperbarui." : "Wallet ditambahkan.");
@@ -119,13 +134,19 @@ function WalletEditor({ wallet, onClose }) {
               className="h-11 w-full rounded-xl border border-input bg-white px-3 text-sm"
               {...register("kind")}
             >
-              {Object.entries(kinds).map(([value, item]) => (
+              {Object.entries(kindLabels).map(([value, label]) => (
                 <option key={value} value={value}>
-                  {item.label}
+                  {label}
                 </option>
               ))}
             </select>
           </Field>
+          {watch("kind") === "ewallet" && (
+            <EwalletProviderField
+              registration={register("provider")}
+              existingProvider={ewalletProvider(wallet)}
+            />
+          )}
           <Field label="Saldo awal (Rp)" error={errors.openingBalance?.message}>
             <Input
               type="number"
@@ -144,7 +165,7 @@ function WalletEditor({ wallet, onClose }) {
           <Field label="Warna wallet" error={errors.color?.message}>
             <Input type="color" className="w-20 p-1" {...register("color")} />
           </Field>
-          {!canWrite && (
+          {!canRead && !canWrite && (
             <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-950">
               {firebaseReady
                 ? "Masuk ke akunmu untuk menyimpan wallet."
@@ -161,21 +182,6 @@ function WalletEditor({ wallet, onClose }) {
         </form>
       </CardContent>
     </Card>
-  );
-}
-
-function WalletIcon({ wallet }) {
-  const { Icon } = kinds[wallet.kind] || kinds.cash;
-  return (
-    <span
-      className="grid size-11 shrink-0 place-items-center rounded-2xl"
-      style={{
-        background: `${wallet.color || "#28a8df"}18`,
-        color: wallet.color || "#28a8df",
-      }}
-    >
-      <Icon className="size-6" />
-    </span>
   );
 }
 
@@ -246,7 +252,7 @@ export function WalletsPage() {
                       {wallet.name}
                     </h3>
                     <p className="mt-1 text-xs text-muted-foreground">
-                      {kinds[wallet.kind]?.label || "Wallet"}
+                      {walletKindLabel(wallet)}
                     </p>
                   </div>
                   <span className="min-w-0 text-sm font-bold [overflow-wrap:anywhere] break-words">
@@ -353,7 +359,7 @@ export function WalletDetailPage() {
           <div>
             <h2 className="text-lg font-bold">{wallet.name}</h2>
             <p className="text-sm text-muted-foreground">
-              {kinds[wallet.kind]?.label || "Wallet"}
+              {walletKindLabel(wallet)}
             </p>
           </div>
         </CardContent>
