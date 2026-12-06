@@ -19,9 +19,8 @@ const sdk = vi.hoisted(() => ({
   getDoc: vi.fn(),
   setDoc: vi.fn(),
   deleteDoc: vi.fn(),
-  waitForPendingWrites: vi.fn(),
 }));
-vi.mock("@/lib/firebase", () => firebase);
+vi.mock("@/firebase", () => firebase);
 vi.mock("firebase/firestore", () => sdk);
 vi.mock("./command", () => ({ cashflowyCommand: command }));
 const snapshot = (id, data) => ({ id, data: () => data });

@@ -1,5 +1,5 @@
 import { collection, getDocs, orderBy, query, where } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { db } from "@/firebase";
 import { cashflowyCommand } from "./command";
 import { readCollection, readDocument, userRoot } from "./queries";
 

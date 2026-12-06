@@ -1,26 +1,30 @@
-import { waitForPendingWrites, orderBy, where } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { orderBy, where } from "firebase/firestore";
 import { COLLECTIONS } from "@/constants/finance";
+import { filterTransactions } from "@/helpers/finance";
+import { dateForWrite, transactionForWrite } from "./adapters";
+import { settingsService } from "./catalog.service";
 import { cashflowyCommand } from "./command";
 import {
+  hasTransactionFilter,
   readCollection,
   readDocument,
   transactionConstraints,
   userRoot,
 } from "./queries";
-import { dateForWrite, transactionForWrite } from "./adapters";
-import { filterTransactions } from "@/helpers/finance";
-function assertName(name) {
-  userRoot();
+
+function ownerForCollection(name) {
+  const owner = userRoot().at(-1);
   if (!COLLECTIONS.includes(name)) throw new Error("Koleksi tidak dikenal.");
+  return owner;
 }
+
 export async function getRecords(name, filters = {}) {
-  assertName(name);
+  ownerForCollection(name);
   if (name === "profile") {
     const [user, settings, budget] = await Promise.all([
       readDocument(),
-      readDocument("settings", "general"),
-      readDocument("budgetSettings", "default"),
+      settingsService.get(),
+      settingsService.getBudget(),
     ]);
     if (!user && !settings && !budget) return [];
     return [
@@ -39,18 +43,15 @@ export async function getRecords(name, filters = {}) {
     ];
   }
   if (name === "transactions") {
-    const wallet =
-      filters.walletId && !["all", "semua"].includes(filters.walletId);
+    const specific = (field) => hasTransactionFilter(filters[field]);
     const otherDimension = [
       "type",
       "categoryId",
       "fromWalletId",
       "toWalletId",
-    ].some(
-      (field) => filters[field] && !["all", "semua"].includes(filters[field]),
-    );
+    ].some(specific);
     const plans =
-      wallet && !otherDimension
+      specific("walletId") && !otherDimension
         ? ["walletId", "fromWalletId", "toWalletId"].map((field) => ({
             ...filters,
             walletId: undefined,
@@ -65,10 +66,7 @@ export async function getRecords(name, filters = {}) {
     ];
     const { start: _start, end: _end, ...localFilters } = filters;
     for (const field of ["categoryId", "walletId"])
-      if (["all", "semua"].includes(localFilters[field]))
-        delete localFilters[field];
-    const specific = (field) =>
-      filters[field] && !["all", "semua"].includes(filters[field]);
+      if (!specific(field)) delete localFilters[field];
     return filterTransactions(rows, localFilters).filter(
       (item) =>
         (!specific("fromWalletId") ||
@@ -106,8 +104,7 @@ export async function getRecords(name, filters = {}) {
   return readCollection(name, [orderBy("createdAt", "desc")]);
 }
 export async function saveRecord(name, record) {
-  assertName(name);
-  const expectedUid = userRoot().at(-1);
+  const expectedUid = ownerForCollection(name);
   const invokeCommand = (action, payload) =>
     cashflowyCommand(action, payload, { expectedUid });
   const id = record.id ? { id: record.id } : {};
@@ -205,7 +202,7 @@ export async function saveRecord(name, record) {
   return result?.id;
 }
 export async function removeRecord(name, id) {
-  assertName(name);
+  const expectedUid = ownerForCollection(name);
   if (!id || typeof id !== "string" || id.includes("/"))
     throw new Error("ID data tidak valid.");
   const action = {
@@ -215,7 +212,5 @@ export async function removeRecord(name, id) {
     goals: "deleteGoal",
   }[name];
   if (!action) throw new Error("Data ini tidak dapat dihapus.");
-  return cashflowyCommand(action, { id }, { expectedUid: userRoot().at(-1) });
+  return cashflowyCommand(action, { id }, { expectedUid });
 }
-export const waitForSync = () =>
-  db ? waitForPendingWrites(db) : Promise.resolve();
