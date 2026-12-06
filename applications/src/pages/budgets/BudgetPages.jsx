@@ -17,9 +17,7 @@ import {
   Plus,
   Save,
   Settings2,
-  ShieldCheck,
   Trash2,
-  TrendingUp,
 } from "lucide-react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -27,6 +25,7 @@ import { z } from "zod";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { DatePicker } from "@/components/ui/date-picker";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   BrandHeader,
@@ -42,26 +41,41 @@ import { ASSETS } from "@/constants/assets";
 import { CATEGORIES } from "@/constants/finance";
 import { formatMoney } from "@/helpers/format";
 import { budgetSpent, monthKey } from "@/helpers/finance";
+import {
+  BUDGET_PERIODS,
+  budgetInMonth,
+  budgetPeriodKey,
+  budgetPeriodLabel,
+  budgetPeriodRange,
+} from "@/helpers/budget-period";
 import { useFinance } from "@/hooks/useFinance";
 
-const budgetSchema = z.object({
-  name: z.string().trim().min(2, "Nama budget minimal 2 karakter.").max(80),
-  categoryId: z.string().min(1, "Pilih kategori."),
-  amount: z.coerce
-    .number()
-    .int("Gunakan nominal rupiah bulat.")
-    .positive("Nominal harus lebih dari nol.")
-    .max(9_000_000_000_000, "Nominal terlalu besar."),
-  month: z
-    .string()
-    .regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Pilih periode yang valid."),
-  alertThreshold: z.coerce
-    .number()
-    .int()
-    .min(1, "Minimal 1%.")
-    .max(100, "Maksimal 100%."),
-  notifications: z.boolean(),
-});
+const budgetSchema = z
+  .object({
+    name: z.string().trim().min(2, "Nama budget minimal 2 karakter.").max(80),
+    categoryId: z.string().min(1, "Pilih kategori."),
+    amount: z.coerce
+      .number()
+      .int("Gunakan nominal rupiah bulat.")
+      .positive("Nominal harus lebih dari nol.")
+      .max(9_000_000_000_000, "Nominal terlalu besar."),
+    periodType: z.enum(["daily", "weekly", "monthly", "yearly"]),
+    periodKey: z.string().min(1, "Pilih periode yang valid."),
+    alertThreshold: z.coerce
+      .number()
+      .int()
+      .min(1, "Minimal 1%.")
+      .max(100, "Maksimal 100%."),
+    notifications: z.boolean(),
+  })
+  .superRefine((value, context) => {
+    if (!budgetPeriodRange(value.periodType, value.periodKey))
+      context.addIssue({
+        code: "custom",
+        path: ["periodKey"],
+        message: "Pilih periode yang valid.",
+      });
+  });
 const settingsSchema = z.object({
   budgetAlertThreshold: z.coerce.number().int().min(1).max(100),
   budgetNotifications: z.boolean(),
@@ -148,6 +162,9 @@ function BudgetRow({ budget, transactions }) {
         <p className="mt-1 text-xs text-slate-500">
           {formatMoney(spent)} / {formatMoney(budget.amount)}
         </p>
+        <p className="mt-1 text-[11px] text-slate-400">
+          {budgetPeriodLabel(budget)}
+        </p>
         <div className="mt-2 flex items-center gap-2">
           <div
             role="progressbar"
@@ -225,23 +242,53 @@ function UsageSummary({ budgets, transactions }) {
 export function BudgetOverviewPage() {
   const { budgets, transactions } = useFinance();
   const [month, setMonth] = useState(monthKey(new Date()));
-  const rows = budgets.filter((budget) => budget.month === month);
+  const [periodType, setPeriodType] = useState("monthly");
+  const rows = budgets.filter(
+    (budget) =>
+      budget.isActive !== false &&
+      (budget.periodType || "monthly") === periodType &&
+      budgetInMonth(budget, month),
+  );
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Budget bulanan"
+        title={
+          "Budget " +
+          BUDGET_PERIODS.find(
+            (period) => period.id === periodType,
+          ).label.toLowerCase()
+        }
         subtitle="Atur rencana, nikmati hidup dengan lebih tenang."
         illustration={ASSETS.budget}
       />
       <div className="flex items-center justify-between gap-3">
         <MonthPicker value={month} onChange={setMonth} />
         <Button asChild size="sm">
-          <Link to={`/budgets/new?month=${month}`}>
+          <Link to={`/budgets/new?month=${month}&periodType=${periodType}`}>
             <Plus className="size-4" />
             Budget
           </Link>
         </Button>
       </div>
+      <select
+        className="form-select"
+        aria-label="Jenis periode budget"
+        value={periodType}
+        onChange={(event) => setPeriodType(event.target.value)}
+      >
+        {BUDGET_PERIODS.map((period) => (
+          <option key={period.id} value={period.id}>
+            {period.label}
+          </option>
+        ))}
+      </select>
+      <p className="text-xs text-slate-500">
+        Ringkasan hanya menjumlahkan budget{" "}
+        {BUDGET_PERIODS.find(
+          (period) => period.id === periodType,
+        ).label.toLowerCase()}{" "}
+        yang mencakup bulan terpilih.
+      </p>
       <UsageSummary budgets={rows} transactions={transactions} />
       <Section title="Budget per kategori">
         {rows.length ? (
@@ -286,11 +333,21 @@ export function BudgetFormPage() {
     isLoading,
     saveRecord,
     removeRecord,
+    categories: categoryCatalog,
   } = useFinance();
   const [deleting, setDeleting] = useState(false);
+  const [newRecordId] = useState(() => crypto.randomUUID());
   const existing = budgets.find((budget) => budget.id === id);
-  const categories = CATEGORIES.filter(
-    (category) => category.type !== "income" && category.type !== "transfer",
+  const initialPeriod = BUDGET_PERIODS.some(
+    (period) => period.id === search.get("periodType"),
+  )
+    ? search.get("periodType")
+    : "monthly";
+  const categories = (categoryCatalog ?? CATEGORIES).filter(
+    (category) =>
+      category.type !== "income" &&
+      category.type !== "transfer" &&
+      (category.isActive !== false || category.id === existing?.categoryId),
   );
   const form = useForm({
     resolver: zodResolver(budgetSchema),
@@ -298,7 +355,11 @@ export function BudgetFormPage() {
       name: search.get("name") || "",
       categoryId: search.get("categoryId") || "",
       amount: "",
-      month: search.get("month") || monthKey(new Date()),
+      periodType: initialPeriod,
+      periodKey: budgetPeriodKey(
+        initialPeriod,
+        (search.get("month") || monthKey(new Date())) + "-01",
+      ),
       alertThreshold: profile?.budgetAlertThreshold || 80,
       notifications: profile?.budgetNotifications ?? true,
     },
@@ -309,14 +370,17 @@ export function BudgetFormPage() {
     handleSubmit,
     formState: { errors, isSubmitting },
     reset,
+    watch,
   } = form;
+  const periodType = watch("periodType");
   useEffect(() => {
     if (existing)
       reset({
         name: existing.name,
         categoryId: existing.categoryId,
         amount: existing.amount,
-        month: existing.month,
+        periodType: existing.periodType || "monthly",
+        periodKey: existing.periodKey || existing.month,
         alertThreshold: existing.alertThreshold || 80,
         notifications: existing.notifications ?? true,
       });
@@ -326,17 +390,18 @@ export function BudgetFormPage() {
       budgets.some(
         (row) =>
           row.id !== id &&
-          row.month === values.month &&
+          (row.periodType || "monthly") === values.periodType &&
+          (row.periodKey || row.month) === values.periodKey &&
           row.categoryId === values.categoryId,
       )
     ) {
       form.setError("categoryId", {
-        message: "Kategori ini sudah memiliki budget pada bulan tersebut.",
+        message: "Kategori ini sudah memiliki budget pada periode tersebut.",
       });
       return;
     }
     try {
-      await saveRecord("budgets", { ...values, ...(id ? { id } : {}) });
+      await saveRecord("budgets", { ...values, id: id || newRecordId });
       toast.success(
         id ? "Budget berhasil diperbarui." : "Budget berhasil dibuat.",
       );
@@ -407,19 +472,58 @@ export function BudgetFormPage() {
                 ))}
               </select>
             </Field>
-            <Field label="Periode" error={errors.month?.message}>
+            <Field label="Jenis periode" error={errors.periodType?.message}>
+              <select
+                className="form-select"
+                aria-label="Jenis periode"
+                {...register("periodType", {
+                  onChange: (event) =>
+                    form.setValue(
+                      "periodKey",
+                      budgetPeriodKey(event.target.value),
+                      { shouldValidate: true },
+                    ),
+                })}
+              >
+                {BUDGET_PERIODS.map((period) => (
+                  <option key={period.id} value={period.id}>
+                    {period.label}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Periode" error={errors.periodKey?.message}>
               <Controller
-                name="month"
+                name="periodKey"
                 control={control}
-                render={({ field }) => (
-                  <MonthPicker
-                    {...field}
-                    className="w-full"
-                    required
-                    aria-label="Periode"
-                    aria-invalid={!!errors.month}
-                  />
-                )}
+                render={({ field }) =>
+                  periodType === "monthly" ? (
+                    <MonthPicker
+                      {...field}
+                      className="w-full"
+                      required
+                      aria-label="Periode"
+                      aria-invalid={!!errors.periodKey}
+                    />
+                  ) : periodType === "daily" ? (
+                    <DatePicker
+                      {...field}
+                      className="w-full"
+                      required
+                      aria-label="Periode"
+                      aria-invalid={!!errors.periodKey}
+                    />
+                  ) : (
+                    <Input
+                      {...field}
+                      type={periodType === "weekly" ? "week" : "number"}
+                      min={periodType === "yearly" ? "1900" : undefined}
+                      max={periodType === "yearly" ? "2200" : undefined}
+                      aria-label="Periode"
+                      aria-invalid={!!errors.periodKey}
+                    />
+                  )
+                }
               />
             </Field>
             <Field label="Nominal budget (Rp)" error={errors.amount?.message}>
@@ -499,7 +603,9 @@ export function BudgetFormPage() {
 export function BudgetAlertsPage() {
   const { budgets, transactions } = useFinance();
   const month = monthKey(new Date());
-  const active = budgets.filter((budget) => budget.month === month);
+  const active = budgets.filter(
+    (budget) => budget.isActive !== false && budgetInMonth(budget, month),
+  );
   const alerts = active.filter(
     (budget) =>
       budget.notifications !== false &&
@@ -557,9 +663,22 @@ export function BudgetAlertsPage() {
 
 export function BudgetHistoryPage() {
   const { budgets, transactions } = useFinance();
-  const months = [...new Set(budgets.map((budget) => budget.month))]
-    .sort()
-    .reverse();
+  const periods = [
+    ...new Map(
+      budgets.map((budget) => [
+        `${budget.periodType || "monthly"}:${budget.periodKey || budget.month}`,
+        budget,
+      ]),
+    ).values(),
+  ].sort((a, b) =>
+    (
+      budgetPeriodRange(b.periodType || "monthly", b.periodKey || b.month)
+        ?.start || ""
+    ).localeCompare(
+      budgetPeriodRange(a.periodType || "monthly", a.periodKey || a.month)
+        ?.start || "",
+    ),
+  );
   return (
     <div className="space-y-5">
       <PageHeader
@@ -567,11 +686,20 @@ export function BudgetHistoryPage() {
         subtitle="Belajar dari perjalanan keuanganmu."
         illustration={ASSETS.budgetHistory}
       />
-      {months.length ? (
-        months.map((month) => {
-          const rows = budgets.filter((budget) => budget.month === month);
+      {periods.length ? (
+        periods.map((period) => {
+          const rows = budgets.filter(
+            (budget) =>
+              (budget.periodType || "monthly") ===
+                (period.periodType || "monthly") &&
+              (budget.periodKey || budget.month) ===
+                (period.periodKey || period.month),
+          );
           return (
-            <Section title={monthLabel(month)} key={month}>
+            <Section
+              title={budgetPeriodLabel(period)}
+              key={`${period.periodType || "monthly"}:${period.periodKey || period.month}`}
+            >
               <div className="space-y-2">
                 {rows.map((budget) => (
                   <BudgetRow
@@ -587,7 +715,7 @@ export function BudgetHistoryPage() {
       ) : (
         <EmptyState
           title="Perjalananmu baru dimulai"
-          description="Budget yang kamu buat akan tersusun di sini berdasarkan bulan."
+          description="Budget yang kamu buat akan tersusun di sini berdasarkan periode."
           action={
             <Button asChild>
               <Link to="/budgets/new">Buat budget pertama</Link>
@@ -610,7 +738,7 @@ export function BudgetCalendarPage() {
     0,
   ).getDate();
   const offset = (start.getDay() + 6) % 7;
-  const rows = budgets.filter((budget) => budget.month === month);
+  const rows = budgets.filter((budget) => budgetInMonth(budget, month));
   const dayRows = transactions.filter(
     (transaction) => transaction.date?.slice(0, 10) === selected,
   );
@@ -836,81 +964,392 @@ export function BudgetSettingsPage() {
   );
 }
 
-export function BudgetTemplatesPage() {
-  const categories = CATEGORIES.filter(
-    (category) => category.type !== "income" && category.type !== "transfer",
+function TemplateEditor({ template, categories, saveRecord, onClose }) {
+  const [recordId] = useState(() => template?.id || crypto.randomUUID());
+  const [name, setName] = useState(template?.name || "");
+  const [description, setDescription] = useState(template?.description || "");
+  const [allocations, setAllocations] = useState(
+    template?.categories || [
+      { categoryId: categories[0]?.id || "", percentage: 100 },
+    ],
   );
-  const templates = [
-    {
-      name: "Kebutuhan sehari-hari",
-      description: "Mulai dari makan dan kebutuhan rutinmu.",
-      Icon: ShieldCheck,
-      color: "bg-orange-50 text-orange-600",
-      category:
-        categories.find((category) =>
-          /food|makan/i.test(category.id + category.name),
-        ) || categories[0],
-    },
-    {
-      name: "Perjalanan & transportasi",
-      description: "Rencanakan ongkos aktivitas sehari-hari.",
-      Icon: TrendingUp,
-      color: "bg-sky-50 text-sky-600",
-      category:
-        categories.find((category) =>
-          /transport/i.test(category.id + category.name),
-        ) ||
-        categories[1] ||
-        categories[0],
-    },
-    {
-      name: "Belanja terencana",
-      description: "Beri ruang untuk kebutuhan dan keinginan.",
-      Icon: Copy,
-      color: "bg-violet-50 text-violet-600",
-      category:
-        categories.find((category) =>
-          /shop|belanja/i.test(category.id + category.name),
-        ) || categories[0],
-    },
-  ];
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const total = allocations.reduce(
+    (sum, item) => sum + (Number(item.percentage) || 0),
+    0,
+  );
+  const changeAllocation = (index, patch) =>
+    setAllocations((rows) =>
+      rows.map((row, position) =>
+        position === index ? { ...row, ...patch } : row,
+      ),
+    );
+  async function submit(event) {
+    event.preventDefault();
+    setError("");
+    if (
+      !name.trim() ||
+      allocations.length === 0 ||
+      total !== 100 ||
+      allocations.some(
+        (item) =>
+          !item.categoryId ||
+          !Number.isInteger(Number(item.percentage)) ||
+          Number(item.percentage) <= 0,
+      ) ||
+      new Set(allocations.map((item) => item.categoryId)).size !==
+        allocations.length
+    ) {
+      setError(
+        "Isi nama dan kategori yang berbeda, dengan total alokasi tepat 100%.",
+      );
+      return;
+    }
+    setSaving(true);
+    try {
+      await saveRecord("budgetTemplates", {
+        id: recordId,
+        name: name.trim(),
+        description: description.trim(),
+        type: template?.type || "custom",
+        categories: allocations.map((item) => ({
+          categoryId: item.categoryId,
+          percentage: Number(item.percentage),
+        })),
+      });
+      toast.success("Template disimpan.");
+      onClose();
+    } catch (failure) {
+      setError(failure.message || "Template belum berhasil disimpan.");
+    } finally {
+      setSaving(false);
+    }
+  }
+  return (
+    <Card className="rounded-sm">
+      <CardContent className="pt-5">
+        <form
+          onSubmit={submit}
+          className="space-y-4"
+          aria-label="Editor template budget"
+        >
+          <h2 className="font-extrabold">
+            {template ? "Edit template" : "Template baru"}
+          </h2>
+          <Field label="Nama template">
+            <Input
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              required
+              maxLength={100}
+            />
+          </Field>
+          <Field label="Deskripsi template">
+            <Input
+              value={description}
+              onChange={(event) => setDescription(event.target.value)}
+              maxLength={500}
+            />
+          </Field>
+          <div className="space-y-3">
+            {allocations.map((item, index) => (
+              <div
+                className="space-y-2 rounded-sm border border-orange-100 p-3"
+                key={index}
+              >
+                <div className="grid grid-cols-[minmax(0,1fr)_5rem] gap-2">
+                  <Field label={"Kategori alokasi " + (index + 1)}>
+                    <select
+                      className="form-select"
+                      value={item.categoryId}
+                      onChange={(event) =>
+                        changeAllocation(index, {
+                          categoryId: event.target.value,
+                        })
+                      }
+                    >
+                      <option value="">Pilih kategori</option>
+                      {categories.map((category) => (
+                        <option key={category.id} value={category.id}>
+                          {category.name}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                  <Field label={"Persen " + (index + 1)}>
+                    <Input
+                      type="number"
+                      min="1"
+                      max="100"
+                      step="1"
+                      value={item.percentage}
+                      onChange={(event) =>
+                        changeAllocation(index, {
+                          percentage: event.target.value,
+                        })
+                      }
+                    />
+                  </Field>
+                </div>
+                {allocations.length > 1 && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() =>
+                      setAllocations((rows) =>
+                        rows.filter((_, position) => position !== index),
+                      )
+                    }
+                  >
+                    Hapus alokasi {index + 1}
+                  </Button>
+                )}
+              </div>
+            ))}
+            <p className="text-xs font-bold text-slate-600">
+              Total alokasi: {total}%
+            </p>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={allocations.length >= 20}
+              onClick={() =>
+                setAllocations((rows) => [
+                  ...rows,
+                  { categoryId: "", percentage: "" },
+                ])
+              }
+            >
+              Tambah kategori
+            </Button>
+          </div>
+          {error && (
+            <p role="alert" className="text-sm text-rose-600">
+              {error}
+            </p>
+          )}
+          <div className="flex gap-2">
+            <Button type="submit" disabled={saving}>
+              {saving ? "Menyimpan…" : "Simpan template"}
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              disabled={saving}
+              onClick={onClose}
+            >
+              Batalkan
+            </Button>
+          </div>
+        </form>
+      </CardContent>
+    </Card>
+  );
+}
+
+export function BudgetTemplatesPage() {
+  const {
+    systemTemplates = [],
+    budgetTemplates = [],
+    categories: catalog,
+    canWrite,
+    isDemo,
+    copyTemplate,
+    saveRecord,
+    removeRecord,
+  } = useFinance();
+  const categories = (catalog ?? CATEGORIES).filter(
+    (category) =>
+      category.type !== "income" &&
+      category.type !== "transfer" &&
+      category.isActive !== false,
+  );
+  const [pending, setPending] = useState(null);
+  const [editor, setEditor] = useState(null);
+  const [failure, setFailure] = useState("");
+  async function copy(template) {
+    setPending(template.id);
+    setFailure("");
+    try {
+      await copyTemplate(template.id);
+      toast.success("Template disalin ke koleksi pribadimu.");
+    } catch (error) {
+      setFailure(error.message || "Template belum berhasil disalin.");
+    } finally {
+      setPending(null);
+    }
+  }
+  async function remove(template) {
+    if (
+      !window.confirm(
+        "Hapus template " +
+          template.name +
+          "? Budget yang sudah dibuat tetap tersimpan.",
+      )
+    )
+      return;
+    setPending(template.id);
+    setFailure("");
+    try {
+      await removeRecord("budgetTemplates", template.id);
+      toast.success("Template dihapus.");
+    } catch (error) {
+      setFailure(error.message || "Template belum berhasil dihapus.");
+    } finally {
+      setPending(null);
+    }
+  }
+  function card(template, personal) {
+    return (
+      <Card key={template.id} className="rounded-sm border-orange-100/70 py-0">
+        <CardContent className="p-4">
+          <div className="flex items-start gap-3">
+            <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-orange-50 text-orange-500">
+              <LayoutTemplate className="size-5" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <h3 className="text-sm font-extrabold">{template.name}</h3>
+              <p className="mt-1 text-xs leading-relaxed text-slate-500">
+                {template.description}
+              </p>
+            </div>
+          </div>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {(template.categories || []).map((item) => {
+              const label =
+                categories.find((category) => category.id === item.categoryId)
+                  ?.name || item.categoryId;
+              return personal ? (
+                <Link
+                  key={item.categoryId}
+                  to={
+                    "/budgets/new?name=" +
+                    encodeURIComponent(template.name) +
+                    "&categoryId=" +
+                    encodeURIComponent(item.categoryId)
+                  }
+                  className="rounded-sm bg-sky-50 px-2 py-1.5 text-[11px] font-bold text-sky-700"
+                >
+                  {label} · {item.percentage}%
+                </Link>
+              ) : (
+                <span
+                  key={item.categoryId}
+                  className="rounded-sm bg-stone-50 px-2 py-1.5 text-[11px] font-semibold text-stone-600"
+                >
+                  {label} · {item.percentage}%
+                </span>
+              );
+            })}
+          </div>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {personal ? (
+              <>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={!canWrite || pending !== null}
+                  onClick={() => setEditor(template)}
+                >
+                  Edit {template.name}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  disabled={!canWrite || pending !== null}
+                  onClick={() => remove(template)}
+                >
+                  <Trash2 className="size-3.5" />
+                  Hapus {template.name}
+                </Button>
+              </>
+            ) : (
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={!canWrite || pending !== null}
+                onClick={() => copy(template)}
+              >
+                <Copy className="size-3.5" />
+                {pending === template.id
+                  ? "Menyalin…"
+                  : "Salin " + template.name}
+              </Button>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
   return (
     <div className="space-y-5">
       <PageHeader
         title="Template budget"
-        subtitle="Titik awal yang sederhana untuk rencana besarmu."
+        subtitle="Simpan pola anggaran yang sesuai dengan kebutuhanmu."
         illustration={ASSETS.budgetTemplates}
       />
       <p className="text-sm leading-relaxed text-slate-500">
-        Pilih template, lalu tentukan nominal yang sesuai dengan kebutuhanmu.
-        Budget baru tersimpan setelah kamu mengisi dan menyimpan formulir.
+        Salin template ke koleksi pribadimu. Pilih kategori dari salinan untuk
+        menentukan nominal dan periode budget.
       </p>
-      <div className="space-y-3">
-        {templates.map(({ name, description, color, category, ...item }) => (
-          <Card key={name}>
-            <CardContent className="flex items-center gap-4 pt-5">
-              <span
-                className={`flex size-12 shrink-0 items-center justify-center rounded-2xl ${color}`}
-              >
-                {createElement(item.Icon, { className: "size-6" })}
-              </span>
-              <div className="min-w-0 flex-1">
-                <h2 className="font-bold">{name}</h2>
-                <p className="mt-1 text-xs leading-relaxed text-slate-500">
-                  {description}
-                </p>
-                <Button asChild variant="outline" size="sm" className="mt-3">
-                  <Link
-                    to={`/budgets/new?name=${encodeURIComponent(name)}&categoryId=${encodeURIComponent(category?.id || "")}`}
-                  >
-                    Gunakan template
-                  </Link>
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
+      {isDemo && (
+        <p className="text-xs text-slate-500">
+          Contoh template dapat dijelajahi. Masuk ke akun untuk menyimpan
+          pilihanmu.
+        </p>
+      )}
+      {failure && (
+        <p
+          role="alert"
+          className="rounded-sm bg-rose-50 p-3 text-sm text-rose-700"
+        >
+          {failure}
+        </p>
+      )}
+      <Section
+        title="Template saya"
+        action={
+          <Button
+            size="sm"
+            disabled={!canWrite || pending !== null}
+            onClick={() => setEditor({})}
+          >
+            <Plus className="size-4" />
+            Baru
+          </Button>
+        }
+      >
+        {editor && (
+          <TemplateEditor
+            key={editor.id || "new"}
+            template={editor.id ? editor : null}
+            categories={categories}
+            saveRecord={saveRecord}
+            onClose={() => setEditor(null)}
+          />
+        )}
+        {budgetTemplates.length ? (
+          budgetTemplates.map((template) => card(template, true))
+        ) : (
+          <p className="rounded-sm border border-dashed border-orange-100 p-4 text-sm text-slate-500">
+            Belum ada template pribadi. Salin pilihan di bawah atau buat
+            sendiri.
+          </p>
+        )}
+      </Section>
+      <Section title="Katalog sistem">
+        {systemTemplates.length ? (
+          systemTemplates.map((template) => card(template, false))
+        ) : (
+          <EmptyState
+            title="Katalog belum tersedia"
+            description="Template sistem akan muncul setelah katalog disiapkan oleh administrator."
+          />
+        )}
+      </Section>
       <Button asChild variant="outline" className="w-full">
         <Link to="/budgets/new">
           <Plus className="size-4" />

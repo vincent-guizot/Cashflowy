@@ -1,8 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
-import { BudgetFormPage } from "./BudgetPages";
+import {
+  BudgetFormPage,
+  BudgetOverviewPage,
+  BudgetTemplatesPage,
+} from "./BudgetPages";
 
 const finance = vi.hoisted(() => ({ current: {} }));
 vi.mock("@/hooks/useFinance", () => ({ useFinance: () => finance.current }));
@@ -32,11 +42,61 @@ beforeEach(() => {
     isLoading: false,
     saveRecord: vi.fn(),
     removeRecord: vi.fn(),
+    categories: [{ id: "food", name: "Makanan", type: "expense" }],
+    systemTemplates: [],
+    budgetTemplates: [],
+    copyTemplate: vi.fn(),
   };
 });
 afterEach(cleanup);
 
 describe("validasi budget", () => {
+  it("memisahkan ringkasan periode yang saling mencakup agar pengeluaran tidak dijumlahkan dua kali", async () => {
+    const user = userEvent.setup();
+    const month = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, "0")}`;
+    finance.current.budgets = [
+      {
+        id: "month",
+        name: "Makan bulanan",
+        categoryId: "food",
+        periodType: "monthly",
+        periodKey: month,
+        amount: 100000,
+        spentAmount: 10000,
+      },
+      {
+        id: "year",
+        name: "Makan tahunan",
+        categoryId: "food",
+        periodType: "yearly",
+        periodKey: month.slice(0, 4),
+        amount: 1200000,
+        spentAmount: 90000,
+      },
+    ];
+    render(
+      <MemoryRouter>
+        <BudgetOverviewPage />
+      </MemoryRouter>,
+    );
+    expect(
+      screen.getByRole("link", { name: /Makan bulanan/ }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: /Makan tahunan/ }),
+    ).not.toBeInTheDocument();
+    await user.selectOptions(
+      screen.getByLabelText("Jenis periode budget"),
+      "yearly",
+    );
+    expect(
+      screen.getByRole("link", { name: /Makan tahunan/ }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: /Makan bulanan/ }),
+    ).not.toBeInTheDocument();
+  });
+
   it("menolak nominal di atas batas penyimpanan dan menerima batas tepatnya", async () => {
     const user = userEvent.setup();
     render(
@@ -85,7 +145,7 @@ describe("validasi budget", () => {
     await user.type(screen.getByLabelText("Nominal budget (Rp)"), "200000");
     await user.click(screen.getByRole("button", { name: "Simpan budget" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Kategori ini sudah memiliki budget pada bulan tersebut.",
+      "Kategori ini sudah memiliki budget pada periode tersebut.",
     );
     expect(finance.current.saveRecord).not.toHaveBeenCalled();
   });
@@ -104,5 +164,119 @@ describe("validasi budget", () => {
     expect(
       screen.getByText(/Firebase yang sudah dikonfigurasi/),
     ).toBeInTheDocument();
+  });
+
+  it("menyimpan periode tahunan dan mempertahankan ID budget saat penyimpanan dicoba lagi", async () => {
+    const user = userEvent.setup();
+    finance.current.saveRecord.mockRejectedValueOnce(
+      new Error("Koneksi terputus"),
+    );
+    render(
+      <MemoryRouter>
+        <BudgetFormPage />
+      </MemoryRouter>,
+    );
+    await user.type(screen.getByLabelText("Nama budget"), "Makan tahunan");
+    await user.selectOptions(screen.getByLabelText("Kategori"), "food");
+    await user.type(screen.getByLabelText("Nominal budget (Rp)"), "1200000");
+    await user.selectOptions(screen.getByLabelText("Jenis periode"), "yearly");
+    await user.clear(screen.getByLabelText("Periode", { exact: true }));
+    await user.type(screen.getByLabelText("Periode", { exact: true }), "2027");
+    await user.click(screen.getByRole("button", { name: "Simpan budget" }));
+    await waitFor(() =>
+      expect(finance.current.saveRecord).toHaveBeenCalledTimes(1),
+    );
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "Simpan budget" }),
+      ).toBeEnabled(),
+    );
+    await user.click(screen.getByRole("button", { name: "Simpan budget" }));
+    await waitFor(() =>
+      expect(finance.current.saveRecord).toHaveBeenCalledTimes(2),
+    );
+    const first = finance.current.saveRecord.mock.calls[0][1];
+    expect(first).toMatchObject({
+      periodType: "yearly",
+      periodKey: "2027",
+      categoryId: "food",
+      amount: 1200000,
+    });
+    expect(first.id).toEqual(expect.any(String));
+    expect(finance.current.saveRecord.mock.calls[1][1].id).toBe(first.id);
+  });
+});
+
+describe("template budget tersimpan", () => {
+  it("menyalin template sistem lewat layanan dan menampilkan kegagalan tanpa mengaku berhasil", async () => {
+    const user = userEvent.setup();
+    finance.current.systemTemplates = [
+      {
+        id: "personal",
+        name: "Personal Budget",
+        description: "Kebutuhan harian",
+        categories: [{ categoryId: "food", percentage: 100 }],
+      },
+    ];
+    finance.current.copyTemplate.mockRejectedValueOnce(
+      new Error("Izin belum tersedia"),
+    );
+    render(
+      <MemoryRouter>
+        <BudgetTemplatesPage />
+      </MemoryRouter>,
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Salin Personal Budget" }),
+    );
+    expect(finance.current.copyTemplate).toHaveBeenCalledWith("personal");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Izin belum tersedia",
+    );
+  });
+
+  it("membuat template pribadi dengan alokasi kategori, bukan saldo keuangan", async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <BudgetTemplatesPage />
+      </MemoryRouter>,
+    );
+    await user.click(screen.getByRole("button", { name: "Baru" }));
+    const form = screen.getByRole("form", { name: "Editor template budget" });
+    await user.type(
+      within(form).getByLabelText("Nama template"),
+      "Rencana keluarga",
+    );
+    await user.click(
+      within(form).getByRole("button", { name: "Simpan template" }),
+    );
+    await waitFor(() =>
+      expect(finance.current.saveRecord).toHaveBeenCalledWith(
+        "budgetTemplates",
+        expect.objectContaining({
+          name: "Rencana keluarga",
+          categories: [{ categoryId: "food", percentage: 100 }],
+        }),
+      ),
+    );
+  });
+
+  it("menolak template yang alokasinya tidak tepat 100 persen", async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <BudgetTemplatesPage />
+      </MemoryRouter>,
+    );
+    await user.click(screen.getByRole("button", { name: "Baru" }));
+    await user.type(screen.getByLabelText("Nama template"), "Rencana makan");
+    await user.clear(screen.getByLabelText("Persen 1"));
+    await user.type(screen.getByLabelText("Persen 1"), "50");
+    await user.click(screen.getByRole("button", { name: "Simpan template" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "total alokasi tepat 100%",
+    );
+    expect(finance.current.saveRecord).not.toHaveBeenCalled();
   });
 });
