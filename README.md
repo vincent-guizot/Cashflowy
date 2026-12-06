@@ -1,7 +1,8 @@
 # Cashflowy
 
-Aplikasi keuangan pribadi dengan tampilan mobile: catat pemasukan, pengeluaran,
-transfer antar-wallet, anggaran, dan tujuan tabungan.
+Aplikasi web keuangan pribadi dengan tampilan mobile. Cashflowy mencatat
+pemasukan, pengeluaran, transfer antar-wallet, anggaran, dan tujuan tabungan
+secara manual.
 
 ## Struktur
 
@@ -15,7 +16,7 @@ Cashflowy/
 
 ## Menjalankan
 
-Gunakan Node.js 22.12+ atau 24 LTS dan npm.
+Gunakan Node.js 22.12 atau yang lebih baru dalam seri 22, atau Node.js 24 LTS.
 
 ```sh
 cd applications
@@ -28,6 +29,13 @@ Halaman menampilkan keadaan kosong saat belum ada data.
 
 Untuk mengaktifkan akun dan data, salin `applications/.env.example` ke
 `applications/.env.local` dan ikuti [panduan Firebase](documentations/firebase/README.md).
+Dari `applications/`, jalankan `npm run backend:spark` jika ingin menyimpan
+transaksi lewat backend lokal. Akun berizin tetap dapat membaca Firestore
+ketika backend simpan tidak tersedia.
+
+Untuk membuka dan menyimpan transaksi dari browser HP saat PC mati, gunakan
+build Vercel dengan endpoint HTTPS Cashflowy.
+[Panduan Vercel](documentations/firebase/README.md#vercel-untuk-akses-web-dari-hp)
 
 ## Stack dan tampilan
 
@@ -50,5 +58,5 @@ dan navigasi bawah tetap berada di dalam shell.
 - [Implementasi dan pemeriksaan V1](documentations/firebase/FIRESTORE_IMPLEMENTATION.md)
 - [Inventaris desain](designs/README.md)
 
-Implementasi saat ini adalah aplikasi web React dengan tampilan mobile.
-`designs/` mempertahankan 45 file mockup asli, termasuk versi alternatif.
+`designs/` memuat 45 mockup, termasuk versi alternatif, dalam WebP lossless
+dengan resolusi asli.

@@ -1,8 +1,9 @@
-# Cashflowy V1 trusted write service
+# Backend transaksi Cashflowy V1
 
-Backend JavaScript Node.js 22 memakai Firebase Admin SDK dan callable v2
-`cashflowyCommand` di `asia-southeast2`. Semua dokumen Cashflowy berada di bawah
-`apps/cashflowy`; backend ini tidak mengubah data MouthJournal.
+Layanan Node.js memakai Firebase Admin SDK dan menangani dokumen di bawah
+`apps/cashflowy`. Perintah `cashflowyCommand` tersedia melalui backend lokal
+`127.0.0.1:5576`, endpoint Vercel `/api/cashflowyCommand`, dan callable Firebase
+di `asia-southeast2` untuk konfigurasi yang mengaktifkannya.
 
 ## Kontrak dan keamanan
 
@@ -19,8 +20,10 @@ UID dari token Auth yang diverifikasi.
 
 `createCommandService(db)` mengekspor fungsi
 `executeCommand({ auth, requestId, action, payload })` untuk handler dan pengujian
-integrasi. `src/callable-handler.js` memvalidasi envelope dan
-mengubah error domain menjadi `HttpsError` tanpa membocorkan error internal.
+integrasi. `src/callable-handler.js` memvalidasi struktur permintaan dan mengubah
+error domain menjadi `HttpsError`. `src/command-http.js` menyediakan kontrak JSON
+yang sama untuk backend lokal dan Vercel, termasuk verifikasi token.
+[Penyiapan kredensial Vercel](../../../../documentations/firebase/README.md#vercel-untuk-akses-web-dari-hp)
 
 Setiap operasi berjalan dalam satu transaksi Firestore. Dokumen pengguna dibaca
 dan diperbarui untuk menserialisasi operasi, termasuk pembuatan budget yang
@@ -39,6 +42,8 @@ yang diperbarui bersama ledger, bukan input client.
 - Transaksi income/expense/transfer disimpan pada satu koleksi. Edit membalik
   pengaruh lama sebelum menerapkan pengaruh baru. Transfer tidak dihitung sebagai
   income atau expense, tetapi tetap menambah jumlah transaksi.
+- Top-up e-wallet dicatat sebagai pengeluaran kategori Wallet. Saldo e-wallet
+  dicatat terpisah dari saldo sumber pembayaran.
 - `walletReferences` melacak referensi transaksi dan kontribusi. Wallet dengan
   referensi tidak dapat dihapus; wallet dapat dinonaktifkan. Koreksi catatan lama
   boleh mempertahankan referensi nonaktif yang sama. Catatan baru dan referensi

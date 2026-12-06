@@ -9,3 +9,6 @@ file; kompresi tidak melakukan resize. Referensi sumber tersedia di `designs/`.
 
 Pemetaan nama aset tersedia di `src/constants/assets.js`. UI memakai elemen,
 formulir, grafik, dan navigasi React; gambar dipakai sebagai ilustrasi.
+
+`images/google-auth-logo.svg` dipakai pada tombol masuk Google. Ikon tab
+Cashflowy tersedia di [`public/favicon.svg`](../../public/favicon.svg).

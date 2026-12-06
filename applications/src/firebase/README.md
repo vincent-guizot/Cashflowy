@@ -1,7 +1,9 @@
 # Firebase
 
 - `app.js`, `auth.js`, `firestore.js`, dan `callable.js` menginisialisasi Firebase SDK untuk React. Variabel Vite lokal berasal dari `applications/.env.local`.
-- [`functions/`](functions/README.md) adalah paket Node.js yang menjalankan operasi tulis tepercaya, termasuk validasi dan pembaruan saldo. Firebase CLI menggunakan paket ini sebagai sumber Cloud Functions.
+- Firebase Auth menyimpan sesi di `sessionStorage` selama tab terbuka. Cache Firestore hanya ada di memori. Saat aplikasi dimuat, `legacy-storage.js` membersihkan penyimpanan lama untuk konfigurasi Firebase Cashflowy di origin browser tersebut.
+- [`functions/`](functions/README.md) memuat layanan Node.js yang memvalidasi mutasi dan memperbarui saldo. Server lokal, endpoint Vercel, dan callable Firebase memakai layanan yang sama.
+- Build `--mode vercel` menjalankan perintah tulis melalui `/api/cashflowyCommand` di domain aplikasi. Pengembangan dengan konfigurasi Spark memakai backend lokal pada port `5576`.
 - `privatestack/` menyimpan rules dan indeks bersama Cashflowy dan MouthJournal. `firestore.rules` di folder ini digunakan untuk suite rules khusus Cashflowy.
 
 Operasi baca dan panggilan tulis dari React berada di [`src/services/`](../services/).

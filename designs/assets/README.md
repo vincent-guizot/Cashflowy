@@ -1,15 +1,14 @@
 # Assets
 
-Tersedia 26 ilustrasi HD transparan di dua folder, sehingga totalnya 52 file PNG.
-Kedua folder memakai dimensi piksel yang sama; seluruh ilustrasi memiliki
-alpha transparan. File PNG dikompresi lossless tanpa mengurangi resolusi.
+[`transparent/`](transparent/) memuat 26 ilustrasi HD dengan latar transparan.
+File disimpan sebagai WebP lossless dengan dimensi piksel asli.
 
-| Folder | Jumlah PNG | Keterangan |
+| Folder | Jumlah gambar | Keterangan |
 | --- | ---: | --- |
-| `hd/` | 26 | Ilustrasi HD dengan latar transparan |
-| `transparent/` | 26 | Salinan transparan dengan resolusi HD yang sama |
+| `transparent/` | 26 | Ilustrasi HD yang tersedia di repositori |
+| `hd/` | 26 | Salinan lokal dengan piksel identik, diabaikan Git |
 
-Kedua varian memakai susunan yang sama:
+Susunan subfolder:
 
 ```text
 standalone-illustrations/  # 9 ilustrasi transaksi

@@ -1,10 +1,10 @@
 # Mockups
 
-Referensi layar utama Cashflowy. Terdapat 37 file PNG dalam folder ini.
+Referensi layar utama Cashflowy. Terdapat 37 gambar dalam format WebP lossless.
 Delapan layar splash, onboarding, autentikasi, dan setup awal tersedia di
 [paket V1](../mobile-app-v1/screens/).
 
-| Folder | Jumlah PNG | Cakupan |
+| Folder | Jumlah gambar | Cakupan |
 | --- | ---: | --- |
 | `dashboard/` | 7 | Home, arus kas, transaksi terbaru, ringkasan, wallet, budget, dan goals |
 | `transactions/` | 9 | Daftar pemasukan/pengeluaran/transfer, detail, tambah/edit, cari, dan filter |

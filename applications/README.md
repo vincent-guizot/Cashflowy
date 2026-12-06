@@ -4,7 +4,7 @@ Kode aplikasi berada langsung di folder ini.
 
 ## Pengembangan
 
-Gunakan Node.js 22.12+ atau 24 LTS dengan npm.
+Gunakan Node.js 22.12 atau yang lebih baru dalam seri 22, atau Node.js 24 LTS.
 
 ```sh
 npm ci
@@ -24,10 +24,17 @@ Server pengembangan dan preview menggunakan [http://127.0.0.1:5575](http://127.0
 Port ditetapkan secara ketat; jika 5575 sedang dipakai, Vite berhenti dengan
 pesan kesalahan agar alamat aplikasi tetap konsisten.
 
+Untuk akses web dari HP, `vercel.json` membangun aplikasi dengan
+`npm run build -- --mode vercel` dan meneruskan rute aplikasi ke `index.html`.
+Build Vercel menggunakan `/api/cashflowyCommand` pada domain yang sama untuk
+menyimpan transaksi. [Konfigurasi Vercel](../documentations/firebase/README.md#vercel-untuk-akses-web-dari-hp)
+
 ## Struktur sumber
 
 | Folder                      | Tanggung jawab                                                                 |
 | --------------------------- | ------------------------------------------------------------------------------ |
+| `api/`                      | Endpoint HTTPS Cashflowy untuk Vercel                                           |
+| `public/`                   | Favicon Cashflowy dan aset statis yang disalin saat build                        |
 | `src/layouts/`              | MobileShell dan pembungkus navigasi                                            |
 | `src/pages/`                | Akun, onboarding, dashboard, transaksi, wallet, laporan, budget, goals, profil |
 | `src/components/ui/`        | Komponen shadcn/ui yang ditambahkan melalui CLI                                |
@@ -39,7 +46,7 @@ pesan kesalahan agar alamat aplikasi tetap konsisten.
 | `src/services/`             | Operasi akun dan akses data                                                    |
 | `src/services/firestore/`   | Service transaksi, wallet, budget, goals, dan profil                           |
 | `src/firebase/`             | Inisialisasi SDK, pengaturan emulator, rules, dan indeks                        |
-| `src/firebase/functions/`   | Paket backend Node.js untuk callable Cloud Functions                           |
+| `src/firebase/functions/`   | Layanan tulis Node.js yang dipakai backend lokal, Vercel, dan callable Firebase  |
 | `src/helpers/`              | Format rupiah, tanggal, perhitungan dan filter                                 |
 | `src/constants/`            | Kategori, validasi Zod, dan pemetaan aset                                      |
 | `src/styles/`               | Tailwind v4, warna brand, dan responsive shell                                 |
@@ -53,8 +60,7 @@ Saat keluar, tampilan kembali kosong. Jika pembacaan Firestore gagal, aplikasi
 menampilkan pesan kesalahan.
 
 Salin `.env.example` ke `.env.local`, isi konfigurasi proyek milik Anda,
-lalu restart Vite. File environment lokal diabaikan Git. Konfigurasi hardcoded
-dan nama variabel template lama sudah tidak digunakan.
+lalu restart Vite. Git mengabaikan file konfigurasi lokal.
 
 Penyimpanan aktif setelah konfigurasi lengkap, pengguna memiliki izin Cashflowy,
 dan backend menerima inisialisasi akun. Data berada di
@@ -62,6 +68,11 @@ dan backend menerima inisialisasi akun. Data berada di
 penulisan melalui callable `cashflowyCommand`. Backend mengubah ledger, saldo,
 budget, dan ringkasan dalam transaksi atomik. Keberhasilan ditampilkan setelah
 backend mengonfirmasi commit; operasi keuangan memerlukan koneksi.
+
+Backend lokal berjalan di `127.0.0.1:5576` melalui `npm run backend:spark`.
+Saat backend simpan tidak dapat dihubungi, akun berizin masuk mode baca selama
+Firestore dapat diakses. Sesi login berlaku untuk tab aktif melalui
+`sessionStorage`, dan cache Firestore hanya disimpan di memori.
 
 Panduan lengkap dan perintah pengujian emulator ada di
 [panduan Firebase](../documentations/firebase/README.md).
