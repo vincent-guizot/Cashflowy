@@ -4,7 +4,6 @@ import { HttpsError, onCall } from 'firebase-functions/v2/https';
 import { CommandError, keys } from './domain.js';
 import { createCommandService } from './service.js';
 
-/** Shared by the real callable and transport tests; no client-selected UID. */
 export function createCallableHandler(executeCommand) {
   return async request => {
     try {

@@ -183,7 +183,7 @@ beforeAll(async () => {
       host: local[1],
       port: Number(local[2]),
       rules: readFileSync(
-        new URL("../firebase/firestore.rules", import.meta.url),
+        new URL("../src/firebase/firestore.rules", import.meta.url),
         "utf8",
       ),
     },

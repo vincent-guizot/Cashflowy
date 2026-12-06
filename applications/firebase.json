@@ -1,8 +1,8 @@
 {
   "firestore": {
     "database": "(default)",
-    "rules": "firebase/privatestack/firestore.rules",
-    "indexes": "firebase/privatestack/firestore.indexes.json"
+    "rules": "src/firebase/privatestack/firestore.rules",
+    "indexes": "src/firebase/privatestack/firestore.indexes.json"
   },
   "emulators": {
     "auth": {
@@ -24,7 +24,7 @@
   },
   "functions": [
     {
-      "source": "functions",
+      "source": "src/firebase/functions",
       "codebase": "cashflowy",
       "runtime": "nodejs22",
       "ignore": [

@@ -77,7 +77,7 @@ beforeAll(async () => {
       host,
       port: Number(port),
       rules: readFileSync(
-        new URL("../firebase/privatestack/firestore.rules", import.meta.url),
+        new URL("../src/firebase/privatestack/firestore.rules", import.meta.url),
         "utf8",
       ),
     },

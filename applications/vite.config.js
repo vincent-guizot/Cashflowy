@@ -26,7 +26,7 @@ export default defineConfig({
     setupFiles: "./src/test/setup.js",
     exclude: [
       "node_modules/**",
-      "functions/**",
+      "src/firebase/functions/**",
       "tests/firestore.rules.test.js",
       "tests/privatestack.rules.test.js",
       "tests/callable.integration.test.js",

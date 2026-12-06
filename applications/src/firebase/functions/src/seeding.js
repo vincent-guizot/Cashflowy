@@ -2,7 +2,6 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { APP_PATH, validateTemplate } from './domain.js';
 import { SYSTEM_TEMPLATES } from './defaults.js';
 
-/** Separate trusted catalog seed. Never overwrites edited existing templates. */
 export async function seedSystemTemplates(db, { apply = false } = {}) {
   return db.runTransaction(async transaction => {
     const refs = SYSTEM_TEMPLATES.map(template => db.doc(`${APP_PATH}/systemBudgetTemplates/${template.id}`));

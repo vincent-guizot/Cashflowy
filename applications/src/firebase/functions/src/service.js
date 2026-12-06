@@ -11,7 +11,6 @@ const zeroReferences = () => ({ transactions: 0, contributions: 0 });
 const withTimes = (record, before) => ({ ...record, createdAt: before?.createdAt || stamp(), updatedAt: stamp() });
 const editableId = (payload, requestId) => payload.id ? id(payload.id) : 'r-' + fingerprint(requestId).slice(0, 32);
 
-/** The only financial write boundary. Firebase callable authenticates the supplied auth. */
 export function createCommandService(db) {
   return async function executeCommand({ auth, requestId, action, payload = {} }) {
     const uid = authorized(auth);
@@ -23,8 +22,7 @@ export function createCommandService(db) {
     const userRef = db.doc(`${APP_PATH}/users/${uid}`);
     const receiptRef = userRef.collection('operationReceipts').doc(requestId);
     return db.runTransaction(async transaction => {
-      // Reading and writing the same user doc serializes every mutation, including
-      // query-dependent budget creation vs a concurrent expense mutation.
+      // Updating the user document serializes mutations for that user.
       const [userSnapshot, receiptSnapshot] = await transaction.getAll(userRef, receiptRef);
       if (receiptSnapshot.exists) {
         if (receiptSnapshot.data().hash !== hash) fail('ID permintaan sudah dipakai untuk data berbeda.', 'already-exists');
@@ -376,8 +374,7 @@ async function deleteCategory(ctx, payload) {
   keys(payload, ['id'], ['id']);
   const ref = ctx.ref('categories', payload.id);
   required(await ctx.read(ref));
-  // Templates contain allocations in maps; retain the referenced category rather
-  // than deleting it or scanning every template to discover references.
+  // Deactivation preserves category references in template allocations.
   ctx.set(ref, { isActive: false, updatedAt: stamp() }, true);
   return { id: payload.id, deactivated: true };
 }
