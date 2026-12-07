@@ -1,0 +1,88 @@
+:root {
+  --font-family: "Nunito Sans", sans-serif;
+  --background: #fffcf8;
+  --foreground: #252b40;
+  --card: #fff;
+  --popover: #fffdf9;
+  --primary: #ee731c;
+  --secondary: #fff0df;
+  --secondary-foreground: #965019;
+  --muted: #f5f3f0;
+  --muted-foreground: #757787;
+  --accent: #fff0df;
+  --accent-foreground: #a9510d;
+  --destructive: #d94d59;
+  --border: #ede8e1;
+  --input: #e9e4dd;
+  --ring: #ff913d;
+  --focus-ring: #ed9d4e;
+  --stage-color: #fff3e3;
+  --stage-background:
+    radial-gradient(ellipse at 15% 15%, #ffe4b466, transparent 45%),
+    radial-gradient(ellipse at 85% 80%, #b9dce950, transparent 45%),
+    var(--stage-color);
+  --button-background: linear-gradient(110deg, #ff9c38, #ef701b);
+  --scrollbar-thumb: #eadfd1;
+  --section-link: #bb5814;
+  --wave-back: #ffd46b;
+  --wave-front: #ff9b45;
+  --shell-border: #e9dccc;
+  --shell-shadow: 0 40px 100px -25px #6c49244d, 0 8px 22px #6c49241a;
+  --hero-shadow: 0 6px 8px #e5a64314;
+  --radius-small: 0.6rem;
+  --radius-medium: 0.8rem;
+  --radius-large: 1rem;
+  --radius-extra-large: 1.4rem;
+  --radius-control: 12px;
+  --radius-shell: 24px;
+  --content-width: 800px;
+  --form-width: 480px;
+  --shell-width: 960px;
+  --navigation-width: 640px;
+  --page-padding: clamp(16px, 3vw, 32px);
+  --page-gap: 20px;
+  --navigation-bottom-gap: 4px;
+  --control-height: 44px;
+  --motion-fast: 150ms;
+  --motion-normal: 200ms;
+  --motion-page: 180ms;
+  --motion-onboarding: 300ms;
+  --motion-splash: 500ms;
+  --motion-easing: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --calendar-accent: #dc6d1c;
+  --calendar-selected-border: #f7bd84;
+  --calendar-today: #c65c0f;
+  --calendar-selected-background: #ffebd5;
+  --calendar-selected-foreground: #a64b0e;
+  --calendar-today-background: #fff7ed;
+  --calendar-focus: #ef9e56;
+  --calendar-weekday: #9c927f;
+  --calendar-dropdown: #fff6eb;
+  --calendar-chevron: #d77a2d;
+}
+
+@theme inline {
+  --font-sans: var(--font-family);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--card);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: var(--radius-small);
+  --radius-md: var(--radius-medium);
+  --radius-lg: var(--radius-large);
+  --radius-xl: var(--radius-extra-large);
+}
