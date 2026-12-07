@@ -6,11 +6,7 @@ import {
   Plus,
   ChartNoAxesCombined,
   UserRound,
-  Wifi,
-  Signal,
-  BatteryFull,
 } from "lucide-react";
-import { motion as Motion } from "motion/react";
 import { useFinance } from "@/hooks/useFinance";
 import { toast } from "sonner";
 
@@ -52,22 +48,11 @@ export default function MobileShell() {
         >
           Lewati ke konten
         </a>
-        <div
-          className="flex shrink-0 items-center justify-between px-7 pt-3 pb-1 text-[11px] font-extrabold"
-          aria-hidden="true"
-        >
-          <span>9:41</span>
-          <div className="flex items-center gap-1">
-            <Signal className="size-3" />
-            <Wifi className="size-3" />
-            <BatteryFull className="size-4" />
-          </div>
-        </div>
         <div className="mobile-content" ref={scroll}>
           <div
             id="page-content"
             tabIndex={-1}
-            className={immersive ? "" : "page"}
+            className={immersive ? "immersive-page" : "page"}
           >
             {(error || writeError) && (
               <div
@@ -94,9 +79,7 @@ export default function MobileShell() {
                     onClick={retry}
                     disabled={retrying}
                   >
-                    {retrying
-                      ? "Memuat ulang…"
-                      : "Muat ulang data"}
+                    {retrying ? "Memuat ulang…" : "Muat ulang data"}
                   </button>
                 )}
               </div>
@@ -109,23 +92,21 @@ export default function MobileShell() {
                 Memuat catatanmu…
               </div>
             )}
-            <Motion.div
+            <div
               key={`${pathname}:${user?.uid || "guest"}`}
-              initial={{ opacity: 0, y: 7 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.18 }}
+              className="page-entry"
             >
               <Outlet />
-            </Motion.div>
+            </div>
           </div>
         </div>
         {!immersive && (
           <nav
             aria-label="Navigasi utama"
-            className="relative shrink-0 px-2 pt-2 pb-[max(12px,env(safe-area-inset-bottom))]"
+            className="mobile-navigation relative shrink-0"
           >
             <div className="bottom-wave" />
-            <div className="grid h-16 grid-cols-5 items-center rounded-md border border-orange-100/50 bg-white/95 px-1 py-2 shadow-sm">
+            <div className="mobile-navigation-items grid h-16 grid-cols-5 items-center rounded-md border border-orange-100/50 bg-white/95 px-1 py-2 shadow-sm">
               {links.map(({ to, label, icon: Icon, add }) =>
                 add ? (
                   <Link
