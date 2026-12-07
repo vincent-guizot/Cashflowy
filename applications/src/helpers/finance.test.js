@@ -6,7 +6,7 @@ import {
   monthKey,
   walletBalance,
 } from "./finance";
-import { transactionSchema, profileSchema } from "@/constants/schemas";
+import { transactionSchema, profileSchema } from "@/schemas/records";
 import { getFirebaseConfig } from "@/firebase/app";
 const rows = [
   {
