@@ -1,6 +1,7 @@
-import { httpsCallable, httpsCallableFromURL } from "firebase/functions";
-import { auth } from "@/firebase";
-import { functions, useLocalBackend, useVercelBackend } from "@/firebase/callable";
+import { httpsCallable } from "firebase/functions";
+import { auth, db } from "@/firebase";
+import { functions, useDirectFirestore, useLocalBackend } from "@/firebase/callable";
+import { directCashflowyCommand } from "./direct-transactions";
 const retries = new Map();
 const inflight = new Map();
 export const newRecordId = () => crypto.randomUUID();
@@ -15,7 +16,7 @@ function canonical(value) {
   return value;
 }
 export async function cashflowyCommand(action, payload = {}, options = {}) {
-  if (!auth?.currentUser || !functions)
+  if (!auth?.currentUser || (!useDirectFirestore && !functions))
     throw new Error("Masuk ke akun terlebih dahulu untuk menyimpan data.");
   const ownerUid = options.expectedUid || auth.currentUser.uid;
   const assertOwner = () => {
@@ -41,21 +42,23 @@ export async function cashflowyCommand(action, payload = {}, options = {}) {
   const pending = Promise.resolve().then(async () => {
     try {
       assertOwner();
-      const call = useVercelBackend
-        ? httpsCallableFromURL(
-            functions,
-            new URL("/api/cashflowyCommand", window.location.origin).href,
-          )
-        : httpsCallable(functions, "cashflowyCommand");
-      const response = await call({
-        requestId,
-        action,
-        payload,
-        expectedUid: ownerUid,
-      });
+      const result = useDirectFirestore
+        ? await directCashflowyCommand(action, payload, {
+            db,
+            user: auth.currentUser,
+            ownerUid,
+            requestId,
+            assertOwner,
+          })
+        : (await httpsCallable(functions, "cashflowyCommand")({
+            requestId,
+            action,
+            payload,
+            expectedUid: ownerUid,
+          })).data;
       assertOwner();
       retries.delete(key);
-      return response.data;
+      return result;
     } catch (error) {
       if (
         ![
@@ -63,6 +66,9 @@ export async function cashflowyCommand(action, payload = {}, options = {}) {
           "functions/deadline-exceeded",
           "functions/internal",
           "functions/unknown",
+          "unavailable",
+          "deadline-exceeded",
+          "aborted",
           "app/session-changed",
         ].includes(error.code)
       )
@@ -73,14 +79,12 @@ export async function cashflowyCommand(action, payload = {}, options = {}) {
           { cause: error },
         );
       if (
-        (useLocalBackend || useVercelBackend) &&
+        useLocalBackend &&
         (error.code === "functions/unavailable" ||
           (error.code === "functions/internal" && /\[0\]$/.test(error.message)))
       ) {
         const unavailable = new Error(
-          useLocalBackend
-            ? "Backend lokal Cashflowy belum bisa dihubungi. Jalankan backend, lalu muat ulang data."
-            : "Layanan simpan Cashflowy belum bisa dihubungi. Coba sambungkan kembali.",
+          "Backend lokal Cashflowy belum bisa dihubungi. Jalankan backend, lalu muat ulang data.",
           { cause: error },
         );
         unavailable.code = "functions/unavailable";

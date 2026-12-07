@@ -2,52 +2,51 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({
   auth: { currentUser: { uid: "owner" } },
+  db: {},
   functions: {},
   useLocalBackend: false,
-  useVercelBackend: false,
+  useDirectFirestore: false,
   rpc: vi.fn(),
-  callableFromURL: vi.fn(),
+  direct: vi.fn(),
 }));
-vi.mock("@/firebase", () => ({ auth: state.auth }));
+vi.mock("@/firebase", () => ({ auth: state.auth, db: state.db }));
 vi.mock("@/firebase/callable", () => ({
   functions: state.functions,
   get useLocalBackend() {
     return state.useLocalBackend;
   },
-  get useVercelBackend() {
-    return state.useVercelBackend;
+  get useDirectFirestore() {
+    return state.useDirectFirestore;
   },
 }));
 vi.mock("firebase/functions", () => ({
   httpsCallable: () => state.rpc,
-  httpsCallableFromURL: state.callableFromURL,
 }));
+vi.mock("./direct-transactions", () => ({ directCashflowyCommand: state.direct }));
 let command;
 beforeEach(async () => {
   vi.resetModules();
   state.auth.currentUser = { uid: "owner" };
   state.useLocalBackend = false;
-  state.useVercelBackend = false;
+  state.useDirectFirestore = false;
   state.rpc.mockReset().mockResolvedValue({ data: { id: "saved" } });
-  state.callableFromURL.mockReset().mockReturnValue(state.rpc);
+  state.direct.mockReset().mockResolvedValue({ id: "saved" });
   command = (await import("./command")).cashflowyCommand;
 });
 
 describe("trusted command receipt retries", () => {
-  it("uses the same origin Vercel endpoint and retains the receipt when its connection drops", async () => {
-    state.useVercelBackend = true;
-    state.rpc.mockRejectedValueOnce({ code: "functions/internal", message: "internal [0]" });
+  it("keeps direct Firestore writes on one receipt without calling the backend", async () => {
+    state.useDirectFirestore = true;
+    state.direct.mockRejectedValueOnce({ code: "unavailable" });
+    const payload = { id: "saved", amount: 35000 };
 
-    await expect(command("initialize")).rejects.toMatchObject({
-      code: "functions/unavailable",
-      message: expect.stringContaining("Layanan simpan Cashflowy"),
-    });
-    await expect(command("initialize")).resolves.toEqual({ id: "saved" });
-    expect(state.callableFromURL).toHaveBeenCalledWith(
-      state.functions,
-      `${window.location.origin}/api/cashflowyCommand`,
-    );
-    expect(state.rpc.mock.calls[0][0].requestId).toBe(state.rpc.mock.calls[1][0].requestId);
+    await expect(command("saveTransaction", payload)).rejects.toMatchObject({ code: "unavailable" });
+    await expect(command("saveTransaction", payload)).resolves.toEqual({ id: "saved" });
+    expect(state.direct).toHaveBeenCalledWith("saveTransaction", payload, expect.objectContaining({
+      ownerUid: "owner", db: state.db,
+    }));
+    expect(state.direct.mock.calls[0][2].requestId).toBe(state.direct.mock.calls[1][2].requestId);
+    expect(state.rpc).not.toHaveBeenCalled();
   });
 
   it("explains why the local backend cannot be reached and keeps the receipt for retry", async () => {
