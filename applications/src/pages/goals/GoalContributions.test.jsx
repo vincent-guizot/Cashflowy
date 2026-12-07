@@ -53,8 +53,12 @@ describe("goal contribution history", () => {
       { id: "past", amount: 100, contributionDate: "2026-12-05" },
     ]);
     open();
-    expect(await screen.findByRole("button", { name: /^Edit setoran/ })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Simpan Setoran" })).toBeDisabled();
+    expect(
+      await screen.findByRole("button", { name: /^Edit setoran/ }),
+    ).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: "Simpan Setoran" }),
+    ).toBeDisabled();
   });
 
   it("retains the inactive wallet referenced by the selected historical contribution", async () => {

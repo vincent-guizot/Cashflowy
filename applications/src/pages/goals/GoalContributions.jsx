@@ -97,44 +97,47 @@ export function GoalContributions({ goal }) {
         </p>
       )}
       <ul className="space-y-2">
-        {canRead && history.data?.map((record) => (
-          <li
-            key={record.id}
-            className="flex items-center gap-2 rounded-sm border border-stone-100 p-3"
-          >
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-bold">{formatMoney(record.amount)}</p>
-              <p className="text-xs text-muted-foreground">
-                {formatDate(record.contributionDate)}
-                {record.notes ? " · " + record.notes : ""}
-              </p>
-            </div>
-            <Button
-              size="icon"
-              variant="ghost"
-              disabled={busy || !canWrite}
-              aria-label={`Edit setoran ${formatMoney(record.amount)}`}
-              onClick={() =>
-                setDraft({
-                  ...record,
-                  contributionDate: record.contributionDate.slice(0, 10),
-                  walletId: record.walletId || "",
-                })
-              }
+        {canRead &&
+          history.data?.map((record) => (
+            <li
+              key={record.id}
+              className="flex items-center gap-2 rounded-sm border border-stone-100 p-3"
             >
-              <Pencil className="size-4" />
-            </Button>
-            <Button
-              size="icon"
-              variant="ghost"
-              disabled={busy || !canWrite}
-              aria-label={`Hapus setoran ${formatMoney(record.amount)}`}
-              onClick={() => remove(record)}
-            >
-              <Trash2 className="size-4 text-red-500" />
-            </Button>
-          </li>
-        ))}
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-bold">
+                  {formatMoney(record.amount)}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {formatDate(record.contributionDate)}
+                  {record.notes ? " · " + record.notes : ""}
+                </p>
+              </div>
+              <Button
+                size="icon"
+                variant="ghost"
+                disabled={busy || !canWrite}
+                aria-label={`Edit setoran ${formatMoney(record.amount)}`}
+                onClick={() =>
+                  setDraft({
+                    ...record,
+                    contributionDate: record.contributionDate.slice(0, 10),
+                    walletId: record.walletId || "",
+                  })
+                }
+              >
+                <Pencil className="size-4" />
+              </Button>
+              <Button
+                size="icon"
+                variant="ghost"
+                disabled={busy || !canWrite}
+                aria-label={`Hapus setoran ${formatMoney(record.amount)}`}
+                onClick={() => remove(record)}
+              >
+                <Trash2 className="size-4 text-red-500" />
+              </Button>
+            </li>
+          ))}
       </ul>
       {canRead && history.data?.length === 0 && (
         <p className="text-xs text-muted-foreground">Belum ada setoran.</p>
