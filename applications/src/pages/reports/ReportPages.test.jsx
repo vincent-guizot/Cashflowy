@@ -6,15 +6,22 @@ import { CategoryReportPage, CustomReportPage } from "./ReportPages";
 
 const finance = vi.hoisted(() => ({ current: {} }));
 vi.mock("@/hooks/useFinance", () => ({ useFinance: () => finance.current }));
-vi.mock("@/components/shared", () => ({
+vi.mock("@/components/layout/PageHeader", () => ({
   PageHeader: ({ title }) => <h1>{title}</h1>,
+}));
+vi.mock("@/components/ui/empty-state", () => ({
   EmptyState: ({ title }) => <p>{title}</p>,
+}));
+vi.mock("@/components/forms/Field", () => ({
   Field: ({ label, children }) => (
     <label>
       {label}
       {children}
     </label>
   ),
+}));
+vi.mock("@/components/ui/date-picker", async (importOriginal) => ({
+  ...(await importOriginal()),
   MonthPicker: ({ value, onChange }) => (
     <input
       aria-label="Periode laporan"
@@ -23,12 +30,18 @@ vi.mock("@/components/shared", () => ({
       onChange={(event) => onChange(event.target.value)}
     />
   ),
+}));
+vi.mock("@/components/finance/StatCard", () => ({
   StatCard: ({ label, value }) => (
     <div>
       {label}: {value}
     </div>
   ),
+}));
+vi.mock("@/components/finance/CategoryIcon", () => ({
   CategoryIcon: () => null,
+}));
+vi.mock("@/components/finance/TransactionList", () => ({
   TransactionList: ({ transactions }) => (
     <ul>
       {transactions.map((row) => (

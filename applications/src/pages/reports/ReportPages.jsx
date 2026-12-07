@@ -26,25 +26,22 @@ import {
   YAxis,
 } from "recharts";
 import { Button } from "@/components/ui/button";
-import { DatePicker } from "@/components/ui/date-picker";
+import { DatePicker, MonthPicker } from "@/components/ui/date-picker";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { ContentSection } from "@/components/ContentSection";
-import {
-  CategoryIcon,
-  EmptyState,
-  Field,
-  MonthPicker,
-  PageHeader,
-  StatCard,
-  TransactionList,
-} from "@/components/shared";
+import { ContentSection } from "@/components/layout/ContentSection";
+import { CategoryIcon } from "@/components/finance/CategoryIcon";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Field } from "@/components/forms/Field";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { StatCard } from "@/components/finance/StatCard";
+import { TransactionList } from "@/components/finance/TransactionList";
 import { ASSETS } from "@/constants/assets";
-import { CATEGORIES } from "@/constants/finance";
+import { CATEGORIES } from "@/constants/categories";
 import { formatMoney } from "@/helpers/format";
 import { getTotals, monthKey } from "@/helpers/finance";
 import { useFinance } from "@/hooks/useFinance";
