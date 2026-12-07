@@ -25,17 +25,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { IconSelect } from "@/components/ui/icon-select";
 import { Card, CardContent } from "@/components/ui/card";
-import { WalletIcon } from "@/components/WalletIcon";
-import {
-  BrandHeader,
-  EmptyState,
-  Field,
-  PageHeader,
-  StatCard,
-  TransactionList,
-  CategoryIcon,
-} from "@/components/shared";
-import { CATEGORIES } from "@/constants/finance";
+import { WalletIcon } from "@/components/finance/WalletIcon";
+import { BrandHeader } from "@/components/layout/BrandHeader";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Field } from "@/components/forms/Field";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { StatCard } from "@/components/finance/StatCard";
+import { TransactionList } from "@/components/finance/TransactionList";
+import { CategoryIcon } from "@/components/finance/CategoryIcon";
+import { CATEGORIES } from "@/constants/categories";
 import { ASSETS } from "@/constants/assets";
 import { formatMoney, formatDate, today } from "@/helpers/format";
 import { filterTransactions, getTotals, monthKey } from "@/helpers/finance";
@@ -375,7 +373,11 @@ export function TransactionFormPage() {
         subtitle="Catat hari ini. Tenang untuk esok hari."
         illustration={id ? ASSETS.transactionEdit : ASSETS.transactionAdd}
       />
-      <WriteNotice canRead={canRead} canWrite={canWrite} firebaseReady={firebaseReady} />
+      <WriteNotice
+        canRead={canRead}
+        canWrite={canWrite}
+        firebaseReady={firebaseReady}
+      />
       <form className="space-y-5" onSubmit={handleSubmit(submit)}>
         <TypeTabs
           value={type}
