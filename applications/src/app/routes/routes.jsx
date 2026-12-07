@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { Routes, Route, Navigate } from "react-router-dom";
+import { Navigate } from "react-router-dom";
 import MobileShell from "@/layouts/MobileShell";
 import {
   HomePage,
@@ -79,42 +79,41 @@ const routeEntries = [
     ["/budgets/templates", "BudgetTemplatesPage"],
   ].map(([path, name]) => [path, load(budgets, name)]),
 ];
-export function AppRoutes() {
-  return (
-    <Suspense
-      fallback={
-        <div
-          role="status"
-          className="grid min-h-dvh place-items-center bg-orange-50 text-orange-600"
-        >
-          Menyiapkan Cashflowy…
-        </div>
-      }
-    >
-      <Routes>
-        <Route element={<MobileShell />}>
-          <Route index element={<HomePage />} />
-          {routeEntries.map(([path, Component]) => (
-            <Route key={path} path={path} element={<Component />} />
-          ))}
-          <Route
-            path="/recent-transactions"
-            element={<RecentTransactionsPage />}
-          />
-          <Route path="/financial-summary" element={<FinancialSummaryPage />} />
-          <Route path="/cash-flow" element={<CashFlowOverviewPage />} />
-          <Route
-            path="/budget/settings"
-            element={<Navigate to="/budgets/settings" replace />}
-          />
-          <Route path="/budget" element={<Navigate to="/budgets" replace />} />
-          <Route
-            path="/reports/category"
-            element={<Navigate to="/reports/categories" replace />}
-          />
-          <Route path="*" element={<NotFoundPage />} />
-        </Route>
-      </Routes>
-    </Suspense>
-  );
-}
+export const routes = [
+  {
+    element: (
+      <Suspense
+        fallback={
+          <div
+            role="status"
+            className="grid min-h-dvh place-items-center bg-orange-50 text-orange-600"
+          >
+            Menyiapkan Cashflowy…
+          </div>
+        }
+      >
+        <MobileShell />
+      </Suspense>
+    ),
+    children: [
+      { index: true, element: <HomePage /> },
+      ...routeEntries.map(([path, Component]) => ({
+        path,
+        element: <Component />,
+      })),
+      { path: "/recent-transactions", element: <RecentTransactionsPage /> },
+      { path: "/financial-summary", element: <FinancialSummaryPage /> },
+      { path: "/cash-flow", element: <CashFlowOverviewPage /> },
+      {
+        path: "/budget/settings",
+        element: <Navigate to="/budgets/settings" replace />,
+      },
+      { path: "/budget", element: <Navigate to="/budgets" replace /> },
+      {
+        path: "/reports/category",
+        element: <Navigate to="/reports/categories" replace />,
+      },
+      { path: "*", element: <NotFoundPage /> },
+    ],
+  },
+];

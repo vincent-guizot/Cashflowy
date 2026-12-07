@@ -1,12 +1,12 @@
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
+import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { Provider } from "react-redux";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AuthProvider } from "@/components/providers/AuthProvider";
-import { store } from "@/store";
-import { AppRoutes } from "./index";
+import { store } from "@/app/store";
+import { routes } from "./routes";
 import { firebaseReady } from "@/firebase";
 
 vi.hoisted(() => {
@@ -32,22 +32,26 @@ vi.stubGlobal(
 );
 
 const clients = [];
+const routers = [];
 function renderApp(path = "/") {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: 0 } },
   });
   clients.push(client);
-  return render(
-    <Provider store={store}>
-      <QueryClientProvider client={client}>
-        <AuthProvider>
-          <MemoryRouter initialEntries={[path]}>
-            <AppRoutes />
-          </MemoryRouter>
-        </AuthProvider>
-      </QueryClientProvider>
-    </Provider>,
-  );
+  const router = createMemoryRouter(routes, { initialEntries: [path] });
+  routers.push(router);
+  return {
+    router,
+    ...render(
+      <Provider store={store}>
+        <QueryClientProvider client={client}>
+          <AuthProvider>
+            <RouterProvider router={router} />
+          </AuthProvider>
+        </QueryClientProvider>
+      </Provider>,
+    ),
+  };
 }
 
 function expectPageBrand() {
@@ -73,6 +77,7 @@ function expectPageBrand() {
 
 afterEach(() => {
   cleanup();
+  for (const router of routers.splice(0)) router.dispose();
   for (const client of clients.splice(0)) client.clear();
 });
 afterAll(() => {
@@ -151,6 +156,18 @@ describe("real route integration without Firebase configuration", () => {
         expect.stringMatching(/^\/transactions\/filter(?:\?|$)/),
       );
     }
+  });
+
+  it.each([
+    ["/budget", "/budgets", "Budget bulanan"],
+    ["/budget/settings", "/budgets/settings", "Pengaturan budget"],
+    ["/reports/category", "/reports/categories", "Laporan kategori"],
+  ])("redirects %s to %s", async (path, target, heading) => {
+    const { router } = renderApp(path);
+    expect(
+      await screen.findByRole("heading", { name: heading, level: 1 }),
+    ).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe(target);
   });
 
   it.each([
