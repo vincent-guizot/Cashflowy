@@ -13,8 +13,10 @@ import {
   getDocs,
   serverTimestamp,
   setDoc,
+  Timestamp,
   updateDoc,
 } from "firebase/firestore";
+import { directCashflowyCommand } from "../src/services/firestore/direct-transactions.js";
 
 let environment;
 const applications = ["cashflowy", "mouthjournal"];
@@ -267,5 +269,105 @@ describe("TownHall shared Firestore rules", () => {
     await assertFails(
       updateDoc(record(mouthDb, "mouthjournal"), { role: "admin" }),
     );
+  });
+
+  describe("direct Cashflowy transaction transport", () => {
+    const base = ["apps", "cashflowy", "users", "alice"];
+    const txPath = (db, id) => doc(db, ...base, "transactions", id);
+    const receiptPath = (db, id) => doc(db, ...base, "operationReceipts", id);
+    const accessPath = (db) => doc(db, "apps/cashflowy/capabilities/directTransactions");
+    const expense = {
+      id: "lunch",
+      type: "expense",
+      title: "Makan",
+      amount: 35000,
+      categoryId: "food",
+      walletId: "cash",
+      transactionDate: "2026-12-05T12:00:00+07:00",
+      notes: "Catatan uji",
+    };
+    const invoke = (db, action, payload, requestId) =>
+      directCashflowyCommand(action, payload, {
+        db,
+        user: { getIdTokenResult: async () => ({ claims: tokenFor("cashflowy") }) },
+        ownerUid: "alice",
+        requestId,
+        assertOwner: () => {},
+      });
+
+    beforeEach(async () => {
+      await environment.withSecurityRulesDisabled(async (context) => {
+        const db = context.firestore();
+        await setDoc(doc(db, ...base, "categories", "food"), {
+          type: "expense",
+          isActive: true,
+        });
+      });
+    });
+
+    it("updates and removes a legacy record with an immutable receipt and safe retries", async () => {
+      const createdAt = Timestamp.fromDate(new Date("2026-12-05T05:00:00Z"));
+      const db = databaseFor("cashflowy");
+      await assertSucceeds(getDoc(accessPath(db)));
+      await expect(invoke(db, "initialize", {}, "check")).resolves.toEqual({ directTransactions: true });
+
+      await environment.withSecurityRulesDisabled(async (context) => {
+        await setDoc(txPath(context.firestore(), expense.id), {
+          type: expense.type,
+          title: expense.title,
+          walletId: expense.walletId,
+          categoryId: expense.categoryId,
+          amount: 15000,
+          createdAt,
+          transactionDate: createdAt,
+        });
+      });
+
+      const saved = await invoke(db, "saveTransaction", expense, "update");
+      await expect(invoke(db, "saveTransaction", expense, "update")).resolves.toEqual(saved);
+      await expect(invoke(db, "saveTransaction", { ...expense, amount: 36000 }, "update"))
+        .rejects.toMatchObject({ code: "already-exists" });
+      const updated = (await getDoc(txPath(db, expense.id))).data();
+      expect(updated).toMatchObject({ amount: 35000, notes: expense.notes, createdAt });
+      const receipt = receiptPath(db, "web-write-update");
+      expect((await getDoc(receipt)).data()).toMatchObject({
+        action: "saveTransaction", before: { amount: 15000 }, after: { amount: 35000 },
+      });
+      await assertFails(updateDoc(receipt, { before: null }));
+      await assertFails(deleteDoc(txPath(db, expense.id)));
+
+      const removal = { id: expense.id };
+      await invoke(db, "deleteTransaction", removal, "remove");
+      await expect(invoke(db, "deleteTransaction", removal, "retry")).resolves.toEqual(removal);
+      expect((await getDoc(txPath(db, expense.id))).exists()).toBe(false);
+      expect((await getDoc(receiptPath(db, "web-delete-lunch"))).data()).toMatchObject({
+        action: "deleteTransaction", before: { amount: 35000 }, after: null,
+      });
+      await expect(invoke(db, "saveTransaction", expense, "recreate"))
+        .rejects.toMatchObject({ code: "permission-denied" });
+    });
+
+    it("creates an owned transaction and denies unaudited, invalid, and cross-account writes", async () => {
+      const db = databaseFor("cashflowy");
+      const anonymous = environment.unauthenticatedContext().firestore();
+      await assertFails(getDoc(accessPath(anonymous)));
+      const other = databaseFor("cashflowy", "bob");
+      await expect(invoke(other, "saveTransaction", expense, "other-owner"))
+        .rejects.toMatchObject({ code: "permission-denied" });
+      await expect(invoke(db, "saveTransaction", { ...expense, amount: -100 }, "bad-amount"))
+        .rejects.toMatchObject({ code: "permission-denied" });
+
+      await invoke(db, "saveTransaction", expense, "create");
+      const transaction = (await getDoc(txPath(db, expense.id))).data();
+      await assertFails(updateDoc(txPath(db, expense.id), {
+        amount: 1, updatedAt: serverTimestamp(), directWriteId: "no-receipt",
+      }));
+      await assertFails(setDoc(receiptPath(db, "web-delete-lunch"), {
+        id: "lunch", action: "deleteTransaction", before: transaction,
+        after: null, createdAt: serverTimestamp(),
+      }));
+      await assertFails(updateDoc(record(db, "cashflowy"), { currentBalance: 999999 }));
+      expect((await getDoc(txPath(db, expense.id))).data().amount).toBe(35000);
+    });
   });
 });

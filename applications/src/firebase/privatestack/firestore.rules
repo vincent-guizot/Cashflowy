@@ -12,9 +12,107 @@ service cloud.firestore {
       function owns(uid) {
         return entitled() && request.auth.uid == uid;
       }
+      match /capabilities/directTransactions {
+        allow get: if entitled();
+      }
       match /users/{uid} {
         allow get: if owns(uid);
         allow list, write: if false;
+
+        function directId(id) {
+          return id is string && id.matches('^[A-Za-z0-9_.:-]{1,120}$')
+            && !(id in ['.', '..']);
+        }
+
+        function directWallet(id, historical) {
+          let path = /databases/$(database)/documents/apps/cashflowy/users/$(uid)/wallets/$(id);
+          return exists(path) && (id in historical || get(path).data.isActive == true);
+        }
+
+        function directCategory(id, type, before) {
+          let path = /databases/$(database)/documents/apps/cashflowy/users/$(uid)/categories/$(id);
+          return exists(path) && get(path).data.type == type
+            && ((before.get('categoryId', null) == id && before.get('type', null) == type)
+                || get(path).data.isActive == true);
+        }
+
+        function validDirectTransaction(d, before) {
+          let fields = ['type', 'title', 'amount', 'categoryId', 'walletId', 'fromWalletId',
+            'toWalletId', 'transactionDate', 'notes', 'attachmentURL', 'createdAt',
+            'updatedAt', 'directWriteId'];
+          let historical = [before.get('walletId', null),
+            before.get('fromWalletId', null), before.get('toWalletId', null)];
+          return d.keys().hasAll(fields) && d.keys().hasOnly(fields)
+            && d.title is string && d.title.size() <= 100 && d.title.matches('(?s).*\\S.*')
+            && d.amount is int && d.amount > 0 && d.amount <= 9000000000000
+            && d.transactionDate is timestamp
+            && d.transactionDate >= timestamp.date(1899, 12, 31)
+            && d.transactionDate < timestamp.date(2201, 1, 1)
+            && d.notes is string && d.notes.size() <= 500
+            && (d.attachmentURL == null || (d.attachmentURL is string
+                && d.attachmentURL.size() <= 2048
+                && d.attachmentURL.matches('^https://[^\\s/]+[^\\s]*$')))
+            && d.createdAt == before.get('createdAt', request.time)
+            && d.updatedAt == request.time && directId(d.directWriteId)
+            && ((d.type == 'transfer'
+                  && d.walletId == null && d.categoryId == null
+                  && directId(d.fromWalletId) && directId(d.toWalletId)
+                  && d.fromWalletId != d.toWalletId
+                  && directWallet(d.fromWalletId, historical)
+                  && directWallet(d.toWalletId, historical))
+                || (d.type in ['income', 'expense']
+                  && d.fromWalletId == null && d.toWalletId == null
+                  && directId(d.walletId) && directId(d.categoryId)
+                  && directWallet(d.walletId, historical)
+                  && directCategory(d.categoryId, d.type, before)));
+        }
+
+        function transactionPath(id) {
+          return /databases/$(database)/documents/apps/cashflowy/users/$(uid)/transactions/$(id);
+        }
+
+        function receiptPath(id) {
+          return /databases/$(database)/documents/apps/cashflowy/users/$(uid)/operationReceipts/$(id);
+        }
+
+        function hasDirectReceipt(receiptId, action, id, before, after) {
+          let receipt = getAfter(receiptPath(receiptId)).data;
+          return receipt.action == action && receipt.id == id
+            && receipt.before == before && receipt.after == after
+            && receipt.createdAt == request.time;
+        }
+
+        function boundDirectReceipt(id, d) {
+          let target = transactionPath(d.id);
+          let previous = exists(target) ? get(target).data : null;
+          let next = existsAfter(target) ? getAfter(target).data : null;
+          return d.keys().hasOnly(['id', 'action', 'before', 'after', 'createdAt'])
+            && d.createdAt == request.time && d.before == previous && d.after == next
+            && ((d.action == 'deleteTransaction' && id == 'web-delete-' + d.id
+                  && previous != null && next == null)
+                || (d.action == 'saveTransaction' && next != null
+                  && id == 'web-write-' + next.directWriteId && next.updatedAt == request.time));
+        }
+
+        match /transactions/{id} {
+          allow create: if owns(uid) && directId(id)
+            && !exists(receiptPath('web-delete-' + id))
+            && validDirectTransaction(request.resource.data, {})
+            && hasDirectReceipt('web-write-' + request.resource.data.directWriteId,
+              'saveTransaction', id, null, request.resource.data);
+          allow update: if owns(uid) && directId(id)
+            && validDirectTransaction(request.resource.data, resource.data)
+            && hasDirectReceipt('web-write-' + request.resource.data.directWriteId,
+              'saveTransaction', id, resource.data, request.resource.data);
+          allow delete: if owns(uid) && directId(id)
+            && hasDirectReceipt('web-delete-' + id, 'deleteTransaction', id, resource.data, null);
+        }
+
+        match /operationReceipts/{id} {
+          allow get: if owns(uid) && id.matches('^web-(write|delete)-[A-Za-z0-9_.:-]{1,120}$');
+          allow create: if owns(uid) && directId(request.resource.data.id)
+            && boundDirectReceipt(id, request.resource.data);
+        }
 
         match /{collectionName}/{id} {
           allow read: if owns(uid)
@@ -23,7 +121,6 @@ service cloud.firestore {
               'settings', 'budgetSettings']
             && (collectionName != 'settings' || id == 'general')
             && (collectionName != 'budgetSettings' || id == 'default');
-          // cashflowyCommand validates and commits every mutation atomically.
           allow write: if false;
         }
         match /savingGoals/{goalId}/goalContributions/{contributionId} {
