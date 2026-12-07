@@ -16,20 +16,18 @@ import { z } from "zod";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { WalletIcon } from "@/components/WalletIcon";
-import { EwalletProviderField } from "@/components/EwalletProviderField";
+import { WalletIcon } from "@/components/finance/WalletIcon";
+import { EwalletProviderField } from "@/components/forms/EwalletProviderField";
 import { MonthPicker } from "@/components/ui/date-picker";
 import { Card, CardContent } from "@/components/ui/card";
-import {
-  BrandHeader,
-  EmptyState,
-  Field,
-  PageHeader,
-  StatCard,
-  TransactionList,
-} from "@/components/shared";
+import { BrandHeader } from "@/components/layout/BrandHeader";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Field } from "@/components/forms/Field";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { StatCard } from "@/components/finance/StatCard";
+import { TransactionList } from "@/components/finance/TransactionList";
 import { ASSETS } from "@/constants/assets";
-import { ewalletProvider } from "@/constants/wallet";
+import { ewalletProvider } from "@/helpers/wallet";
 import { formatMoney } from "@/helpers/format";
 import { getTotals, monthKey, walletBalance } from "@/helpers/finance";
 import { useFinance } from "@/hooks/useFinance";
