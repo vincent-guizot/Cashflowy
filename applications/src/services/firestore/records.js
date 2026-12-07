@@ -1,5 +1,5 @@
 import { orderBy, where } from "firebase/firestore";
-import { COLLECTIONS } from "@/constants/finance";
+import { COLLECTIONS } from "@/constants/collections";
 import { filterTransactions } from "@/helpers/finance";
 import { dateForWrite, transactionForWrite } from "./adapters";
 import { settingsService } from "./catalog.service";
