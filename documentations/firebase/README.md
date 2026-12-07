@@ -56,27 +56,24 @@ Seed sistem dipisahkan dari initialize pengguna. Runner `src/firebase/functions/
 
 ### Vercel untuk akses web dari HP
 
-Vercel melayani frontend dan endpoint HTTPS `/api/cashflowyCommand` dari
-domain yang sama. Browser membaca Firestore dengan akun yang sedang login.
-Endpoint memverifikasi token Firebase dan menjalankan perintah simpan dengan
-validasi serta pembaruan saldo yang sama seperti backend lokal.
+Vercel melayani frontend Cashflowy. Browser memakai Firebase Authentication
+dan Firestore Web SDK untuk membaca data, menyimpan transaksi, dan mencatat
+audit transaksi. Saldo, rekap bulanan, dan penggunaan budget dihitung dari
+transaksi yang tersimpan. Pengaturan dan data selain transaksi dapat dibaca
+dalam mode ini.
 
 1. Untuk penggunaan pribadi nonkomersial, pilih [Vercel Hobby](https://vercel.com/docs/plans/hobby)
    dan set **Root Directory** ke `applications`. Konfigurasi `vercel.json`
-   memakai `npm run build -- --mode vercel` dan menghasilkan `dist`. Mode ini
-   mengarahkan permintaan simpan ke endpoint pada domain Vercel.
+   memakai `npm run build -- --mode vercel` dan menghasilkan `dist`.
 2. Isi `VITE_FIREBASE_*` dengan konfigurasi SDK Web Cashflowy untuk proyek
    TownHall. Variabel tersebut ikut masuk ke bundle browser. Untuk login Google,
    masukkan domain Vercel ke **Authorized domains** di Firebase Authentication.
-3. Tambahkan `CASHFLOWY_FIREBASE_SERVICE_ACCOUNT_JSON` sebagai variabel
-   **Sensitive** di lingkungan **Production** Vercel. Gunakan JSON service account
-   untuk `privatestack-prod` dengan izin baca/tulis Firestore dan
-   `firebaseauth.users.get` untuk pemeriksaan pencabutan token. Simpan
-   kredensial tersebut di Vercel dengan nama variabel sisi server itu.
+3. Tinjau Rules gabungan TownHall dan jalankan `npm run test:rules` dari
+   `applications`. Setelah Rules transaksi disetujui dan aktif, tombol simpan
+   transaksi tersedia untuk akun dengan izin `privatestackApps.cashflowy`.
 
-Konfigurasi dan deploy produksi masih menunggu persetujuan. TownHall tetap
-menggunakan Spark. [Panduan Vite di Vercel](https://vercel.com/docs/frameworks/frontend/vite)
-dan [panduan IAM Firestore](https://docs.cloud.google.com/firestore/native/docs/security/iam).
+TownHall tetap menggunakan Spark. [Panduan Vite di Vercel](https://vercel.com/docs/frameworks/frontend/vite)
+dan [panduan Firestore Security Rules](https://firebase.google.com/docs/firestore/security/get-started).
 
 ### Mode Spark dengan backend di PC
 
