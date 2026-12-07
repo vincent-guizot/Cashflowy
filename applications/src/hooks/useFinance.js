@@ -19,6 +19,7 @@ import {
 } from "@/services/firestore/catalog.service";
 import { cashflowyCommand } from "@/services/firestore/command";
 import { auth as firebaseAuth } from "@/firebase";
+import { ledgerFromTransactions } from "@/helpers/finance";
 const services = {
   transactions: transactionsService,
   wallets: walletsService,
@@ -34,7 +35,13 @@ const services = {
 const NAMES = Object.keys(services);
 const EMPTY = [];
 const isBackendUnavailable = (error) =>
-  ["functions/unavailable", "functions/deadline-exceeded"].includes(
+  [
+    "functions/unavailable",
+    "functions/deadline-exceeded",
+    "unavailable",
+    "deadline-exceeded",
+    "firestore/direct-rules-pending",
+  ].includes(
     error?.code || error?.cause?.code,
   );
 export function useFinance() {
@@ -83,12 +90,20 @@ export function useFinance() {
     staleTime: Infinity,
     retry: false,
   });
-  const canWrite = hasSession && initialized.isSuccess;
+  const directTransactions = initialized.data?.directTransactions === true;
+  const canWriteTransactions = hasSession && initialized.isSuccess;
+  const canWrite = canWriteTransactions && !directTransactions;
   const readOnly = checkingReadAccess && readAccess.isSuccess;
-  const canRead = canWrite || readOnly;
+  const canRead = canWriteTransactions || readOnly;
   const writeError = readOnly ? initialized.error : null;
-  const assertWritable = (message) => {
-    if (!canWrite) throw writeError || new Error(message);
+  const assertWritable = (message, name) => {
+    if (!(name === "transactions" ? canWriteTransactions : canWrite)) {
+      throw writeError || new Error(
+        directTransactions
+          ? "Penyimpanan langsung saat ini tersedia untuk transaksi."
+          : message,
+      );
+    }
     assertSession();
   };
   const queries = useQueries({
@@ -100,7 +115,7 @@ export function useFinance() {
         assertSession();
         return rows;
       },
-      enabled: canRead,
+      enabled: canRead && !(directTransactions && name === "monthlySummaries"),
       staleTime: 30000,
       retry: (count, error) =>
         count < 1 &&
@@ -123,6 +138,21 @@ export function useFinance() {
       })),
     [data.transactions, data.categories],
   );
+  const transactionsLoaded =
+    queries[NAMES.indexOf("transactions")].data !== undefined;
+  const ledger = useMemo(
+    () =>
+      directTransactions && transactionsLoaded
+        ? ledgerFromTransactions(data.wallets, data.budgets, data.transactions)
+        : null,
+    [
+      directTransactions,
+      transactionsLoaded,
+      data.wallets,
+      data.budgets,
+      data.transactions,
+    ],
+  );
   const invalidateFinance = () =>
     client.invalidateQueries({ queryKey: ["finance", uid] });
   const refresh = async () => {
@@ -135,7 +165,7 @@ export function useFinance() {
   };
   const save = useMutation({
     mutationFn: ({ name, record }) => {
-      assertWritable("Masuk ke akun terlebih dahulu untuk menyimpan data.");
+      assertWritable("Masuk ke akun terlebih dahulu untuk menyimpan data.", name);
       if (!services[name]?.save) throw new Error("Jenis data tidak didukung.");
       return services[name].save(record);
     },
@@ -143,7 +173,7 @@ export function useFinance() {
   });
   const remove = useMutation({
     mutationFn: ({ name, id }) => {
-      assertWritable("Masuk ke akun terlebih dahulu untuk menghapus data.");
+      assertWritable("Masuk ke akun terlebih dahulu untuk menghapus data.", name);
       if (!services[name]?.remove)
         throw new Error("Jenis data tidak didukung.");
       return services[name].remove(id);
@@ -170,10 +200,11 @@ export function useFinance() {
     firebaseReady: ready,
     canRead,
     canWrite,
+    canWriteTransactions,
     writeError,
     transactions: transactionRows,
-    wallets: data.wallets,
-    budgets: data.budgets,
+    wallets: ledger?.wallets ?? data.wallets,
+    budgets: ledger?.budgets ?? data.budgets,
     goals: data.goals.filter((goal) => goal.status !== "cancelled"),
     profile:
       data.profile.find((item) => item.id === "settings") ||
@@ -182,7 +213,7 @@ export function useFinance() {
     budgetTemplates: data.budgetTemplates,
     systemTemplates: data.systemTemplates,
     notifications: data.notifications,
-    monthlySummaries: data.monthlySummaries,
+    monthlySummaries: ledger?.monthlySummaries ?? data.monthlySummaries,
     isLoading:
       (hasSession && initialized.isPending) ||
       (checkingReadAccess && readAccess.isPending) ||

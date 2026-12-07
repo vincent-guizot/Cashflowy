@@ -94,3 +94,41 @@ export function budgetSpent(budget, transactions = []) {
     )
     .reduce((sum, item) => sum + item.amount, 0);
 }
+
+export function ledgerFromTransactions(wallets, budgets, transactions) {
+  const byMonth = new Map();
+  for (const record of transactions) {
+    const month = monthKey(record.date);
+    if (!byMonth.has(month)) byMonth.set(month, []);
+    byMonth.get(month).push(record);
+  }
+  return {
+    wallets: wallets.map((wallet) => ({
+      ...wallet,
+      currentBalance: walletBalance(
+        { id: wallet.id, openingBalance: wallet.openingBalance },
+        transactions,
+      ),
+    })),
+    budgets: budgets.map((budget) => ({
+      ...budget,
+      spentAmount: budgetSpent(
+        { ...budget, spentAmount: undefined },
+        transactions,
+      ),
+    })),
+    monthlySummaries: [...byMonth]
+      .sort(([a], [b]) => b.localeCompare(a))
+      .map(([periodKey, rows]) => {
+        const { income, expense, net } = getTotals(rows);
+        return {
+          id: periodKey,
+          periodKey,
+          totalIncome: income,
+          totalExpense: expense,
+          netCashFlow: net,
+          transactionCount: rows.length,
+        };
+      }),
+  };
+}

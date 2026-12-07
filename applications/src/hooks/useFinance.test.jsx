@@ -150,6 +150,42 @@ describe("isolasi data akun", () => {
     expect(result.current.profile).toEqual({});
   });
 
+  it("mengaktifkan transaksi langsung dan menghitung ulang saldo serta budget dari catatan", async () => {
+    command.mockResolvedValue({ directTransactions: true });
+    authState = { user: { uid: "direct-owner" }, ready: true, loading: false };
+    services.wallets.list.mockResolvedValue([
+      { id: "bank", openingBalance: 5000000, currentBalance: 5000000 },
+      { id: "cash", openingBalance: 200000, currentBalance: 200000 },
+    ]);
+    services.transactions.list.mockResolvedValue([
+      { id: "income", type: "income", amount: 1000000, walletId: "bank", date: "2026-12-05" },
+      { id: "expense", type: "expense", amount: 250000, walletId: "bank", categoryId: "food", date: "2026-12-06" },
+      { id: "transfer", type: "transfer", amount: 300000, walletId: "bank", toWalletId: "cash", date: "2026-12-06" },
+    ]);
+    services.budgets.list.mockResolvedValue([
+      { id: "food-dec", categoryId: "food", periodType: "monthly", periodKey: "2026-12", spentAmount: 0 },
+    ]);
+
+    const { result } = renderFinance();
+    await waitFor(() => expect(result.current.wallets.map((wallet) => wallet.currentBalance)).toEqual([5450000, 500000]));
+    expect(result.current.canRead).toBe(true);
+    expect(result.current.canWriteTransactions).toBe(true);
+    expect(result.current.canWrite).toBe(false);
+    expect(result.current.budgets[0].spentAmount).toBe(250000);
+    expect(result.current.monthlySummaries).toEqual([{
+      id: "2026-12", periodKey: "2026-12", totalIncome: 1000000, totalExpense: 250000,
+      netCashFlow: 750000, transactionCount: 3,
+    }]);
+    expect(services.monthlySummaries.list).not.toHaveBeenCalled();
+
+    await act(async () => {
+      await expect(result.current.saveRecord("transactions", { id: "expense" })).resolves.toBe("saved-id");
+      await expect(result.current.saveRecord("wallets", { id: "bank" })).rejects.toThrow("tersedia untuk transaksi");
+    });
+    expect(services.transactions.save).toHaveBeenCalledWith({ id: "expense" });
+    expect(services.wallets.save).not.toHaveBeenCalled();
+  });
+
   it("memunculkan kesalahan akun tanpa membuat transaksi pengganti", async () => {
     const failure = new Error("Koneksi gagal");
     services.transactions.list.mockRejectedValue(failure);
