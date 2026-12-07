@@ -5,7 +5,6 @@ import {
   signOut as firebaseSignOut,
   sendPasswordResetEmail,
   GoogleAuthProvider,
-  OAuthProvider,
   signInWithPopup,
 } from "firebase/auth";
 import { auth } from "@/firebase";
@@ -30,13 +29,8 @@ export async function signUp(name, email, password) {
 export const signOut = () => firebaseSignOut(requireAuth());
 export const resetPassword = (email) =>
   sendPasswordResetEmail(requireAuth(), email);
-export const signInWithProvider = (provider) =>
-  signInWithPopup(
-    requireAuth(),
-    provider === "apple"
-      ? new OAuthProvider("apple.com")
-      : new GoogleAuthProvider(),
-  );
+export const signInWithGoogle = () =>
+  signInWithPopup(requireAuth(), new GoogleAuthProvider());
 export function authMessage(error) {
   const messages = {
     "auth/invalid-credential": "Email atau kata sandi belum sesuai.",

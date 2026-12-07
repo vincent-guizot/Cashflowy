@@ -11,6 +11,7 @@ import {
   EyeOff,
   LockKeyhole,
   Mail,
+  Phone,
   Plus,
   ShieldCheck,
   Trash2,
@@ -18,10 +19,11 @@ import {
   Wallet,
 } from "lucide-react";
 import { toast } from "sonner";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { BrandHeader } from "@/components/shared";
-import { EwalletProviderField } from "@/components/EwalletProviderField";
+import { BrandHeader } from "@/components/layout/BrandHeader";
+import { EwalletProviderField } from "@/components/forms/EwalletProviderField";
 import { ASSETS } from "@/constants/assets";
 import googleLogo from "@/assets/images/google-auth-logo.svg";
 import { useAuth } from "@/hooks/useAuth";
@@ -177,19 +179,19 @@ function AuthInput({ id, label, icon: Icon, error, type = "text", ...props }) {
   );
 }
 
-function SocialLogin({ disabled }) {
-  const { signInWithProvider } = useAuth();
+function LoginOptions({ disabled, showPhone = false }) {
+  const { signInWithGoogle } = useAuth();
   const navigate = useNavigate();
-  const [pending, setPending] = useState("");
-  async function social(provider) {
-    setPending(provider);
+  const [pending, setPending] = useState(false);
+  async function connectGoogle() {
+    setPending(true);
     try {
-      await signInWithProvider(provider);
+      await signInWithGoogle();
       navigate("/");
     } catch (error) {
       toast.error(error.message || "Belum berhasil masuk. Silakan coba lagi.");
     } finally {
-      setPending("");
+      setPending(false);
     }
   }
   return (
@@ -199,33 +201,40 @@ function SocialLogin({ disabled }) {
         atau lanjutkan dengan
         <span className="h-px flex-1 bg-slate-200" />
       </div>
-      <div className="grid grid-cols-2 gap-3">
+      <div
+        className={showPhone ? "grid gap-4 min-[380px]:grid-cols-2" : "grid"}
+      >
         <Button
           type="button"
           variant="outline"
           className="h-11 rounded-xl bg-white"
-          disabled={disabled || !!pending}
-          onClick={() => social("google")}
+          disabled={disabled || pending}
+          onClick={connectGoogle}
         >
           <img src={googleLogo} alt="" className="size-5 shrink-0" />
-          {pending === "google" ? "Menghubungkan…" : "Google"}
+          {pending ? "Menghubungkan…" : "Google"}
         </Button>
-        <Button
-          type="button"
-          variant="outline"
-          className="h-11 rounded-xl bg-white"
-          disabled={disabled || !!pending}
-          onClick={() => social("apple")}
-        >
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            className="size-5 fill-black"
-          >
-            <path d="M16.37 1.43c.11 1.1-.38 2.19-1.03 2.99-.69.85-1.82 1.5-2.93 1.42-.14-1.08.41-2.2 1.05-2.89.71-.8 1.93-1.4 2.91-1.52ZM20.6 17.57c-.5 1.13-.74 1.64-1.39 2.64-.91 1.4-2.19 3.14-3.77 3.15-1.4.01-1.76-.91-3.65-.9-1.89.01-2.29.91-3.69.9-1.57-.02-2.79-1.59-3.7-2.99-2.55-3.92-2.82-8.53-1.25-10.98 1.11-1.74 2.87-2.76 4.52-2.76 1.68 0 2.73.92 4.12.92 1.35 0 2.17-.92 4.1-.92 1.47 0 3.02.8 4.13 2.19-3.63 1.99-3.04 7.16.58 8.75Z" />
-          </svg>
-          {pending === "apple" ? "Menghubungkan…" : "Apple"}
-        </Button>
+        {showPhone && (
+          <div className="relative">
+            <Button
+              type="button"
+              variant="outline"
+              className="h-11 w-full rounded-xl bg-slate-50 text-slate-600 disabled:opacity-75"
+              aria-describedby="phone-coming-soon"
+              disabled
+            >
+              <Phone aria-hidden="true" className="size-5 shrink-0" />
+              Nomor Telepon
+            </Button>
+            <Badge
+              id="phone-coming-soon"
+              variant="outline"
+              className="pointer-events-none absolute -top-2 right-2 border-amber-200 bg-amber-50 text-[10px] leading-none font-semibold text-amber-900"
+            >
+              Coming Soon
+            </Badge>
+          </div>
+        )}
       </div>
     </>
   );
@@ -305,7 +314,7 @@ export function LoginPage() {
           <ArrowRight className="size-4" />
         </Button>
       </form>
-      <SocialLogin disabled={!ready || loading || isSubmitting} />
+      <LoginOptions disabled={!ready || loading || isSubmitting} showPhone />
       <p className="text-center text-sm text-slate-500">
         Belum punya akun?{" "}
         <Link to="/register" className="font-bold text-orange-600">
@@ -406,7 +415,7 @@ export function RegisterPage() {
           <ArrowRight className="size-4" />
         </Button>
       </form>
-      <SocialLogin disabled={!ready || loading || isSubmitting} />
+      <LoginOptions disabled={!ready || loading || isSubmitting} />
       <p className="text-center text-sm text-slate-500">
         Sudah punya akun?{" "}
         <Link to="/login" className="font-bold text-orange-600">

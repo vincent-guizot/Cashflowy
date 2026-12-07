@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { onIdTokenChanged } from "firebase/auth";
 import { auth, firebaseReady } from "@/firebase";
-import { AuthContext } from "@/lib/auth-context";
+import { AuthContext } from "@/contexts/auth-context";
 import * as service from "@/services/auth.service";
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
@@ -42,7 +42,7 @@ export function AuthProvider({ children }) {
         signUp: wrap(service.signUp),
         signOut: wrap(service.signOut),
         resetPassword: wrap(service.resetPassword),
-        signInWithProvider: wrap(service.signInWithProvider),
+        signInWithGoogle: wrap(service.signInWithGoogle),
       }}
     >
       {children}

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { AuthContext } from "@/lib/auth-context";
+import { AuthContext } from "@/contexts/auth-context";
 import { useFinance } from "./useFinance";
 
 const services = vi.hoisted(() =>
@@ -158,29 +158,69 @@ describe("isolasi data akun", () => {
       { id: "cash", openingBalance: 200000, currentBalance: 200000 },
     ]);
     services.transactions.list.mockResolvedValue([
-      { id: "income", type: "income", amount: 1000000, walletId: "bank", date: "2026-12-05" },
-      { id: "expense", type: "expense", amount: 250000, walletId: "bank", categoryId: "food", date: "2026-12-06" },
-      { id: "transfer", type: "transfer", amount: 300000, walletId: "bank", toWalletId: "cash", date: "2026-12-06" },
+      {
+        id: "income",
+        type: "income",
+        amount: 1000000,
+        walletId: "bank",
+        date: "2026-12-05",
+      },
+      {
+        id: "expense",
+        type: "expense",
+        amount: 250000,
+        walletId: "bank",
+        categoryId: "food",
+        date: "2026-12-06",
+      },
+      {
+        id: "transfer",
+        type: "transfer",
+        amount: 300000,
+        walletId: "bank",
+        toWalletId: "cash",
+        date: "2026-12-06",
+      },
     ]);
     services.budgets.list.mockResolvedValue([
-      { id: "food-dec", categoryId: "food", periodType: "monthly", periodKey: "2026-12", spentAmount: 0 },
+      {
+        id: "food-dec",
+        categoryId: "food",
+        periodType: "monthly",
+        periodKey: "2026-12",
+        spentAmount: 0,
+      },
     ]);
 
     const { result } = renderFinance();
-    await waitFor(() => expect(result.current.wallets.map((wallet) => wallet.currentBalance)).toEqual([5450000, 500000]));
+    await waitFor(() =>
+      expect(
+        result.current.wallets.map((wallet) => wallet.currentBalance),
+      ).toEqual([5450000, 500000]),
+    );
     expect(result.current.canRead).toBe(true);
     expect(result.current.canWriteTransactions).toBe(true);
     expect(result.current.canWrite).toBe(false);
     expect(result.current.budgets[0].spentAmount).toBe(250000);
-    expect(result.current.monthlySummaries).toEqual([{
-      id: "2026-12", periodKey: "2026-12", totalIncome: 1000000, totalExpense: 250000,
-      netCashFlow: 750000, transactionCount: 3,
-    }]);
+    expect(result.current.monthlySummaries).toEqual([
+      {
+        id: "2026-12",
+        periodKey: "2026-12",
+        totalIncome: 1000000,
+        totalExpense: 250000,
+        netCashFlow: 750000,
+        transactionCount: 3,
+      },
+    ]);
     expect(services.monthlySummaries.list).not.toHaveBeenCalled();
 
     await act(async () => {
-      await expect(result.current.saveRecord("transactions", { id: "expense" })).resolves.toBe("saved-id");
-      await expect(result.current.saveRecord("wallets", { id: "bank" })).rejects.toThrow("tersedia untuk transaksi");
+      await expect(
+        result.current.saveRecord("transactions", { id: "expense" }),
+      ).resolves.toBe("saved-id");
+      await expect(
+        result.current.saveRecord("wallets", { id: "bank" }),
+      ).rejects.toThrow("tersedia untuk transaksi");
     });
     expect(services.transactions.save).toHaveBeenCalledWith({ id: "expense" });
     expect(services.wallets.save).not.toHaveBeenCalled();
@@ -259,20 +299,34 @@ describe("isolasi data akun", () => {
       claims: { privatestackApps: { cashflowy: true } },
     });
     command.mockRejectedValue(failure);
-    authState = { user: { uid: "owner", getIdTokenResult }, ready: true, loading: false };
-    services.transactions.list.mockResolvedValue([{ id: "stored-transaction" }]);
+    authState = {
+      user: { uid: "owner", getIdTokenResult },
+      ready: true,
+      loading: false,
+    };
+    services.transactions.list.mockResolvedValue([
+      { id: "stored-transaction" },
+    ]);
     services.wallets.list.mockResolvedValue([{ id: "stored-wallet" }]);
     const { result } = renderFinance();
 
-    await waitFor(() => expect(result.current.transactions).toEqual([{ id: "stored-transaction" }]), {
-      timeout: 3500,
-    });
+    await waitFor(
+      () =>
+        expect(result.current.transactions).toEqual([
+          { id: "stored-transaction" },
+        ]),
+      {
+        timeout: 3500,
+      },
+    );
     expect(result.current.wallets).toEqual([{ id: "stored-wallet" }]);
     expect(result.current.error).toBeFalsy();
     expect(result.current.writeError).toBe(failure);
     expect(result.current.canWrite).toBe(false);
     await act(async () => {
-      await expect(result.current.saveRecord("wallets", { name: "Tunai" })).rejects.toBe(failure);
+      await expect(
+        result.current.saveRecord("wallets", { name: "Tunai" }),
+      ).rejects.toBe(failure);
     });
     expect(services.wallets.save).not.toHaveBeenCalled();
 
@@ -283,18 +337,27 @@ describe("isolasi data akun", () => {
   });
 
   it("tidak membaca data saat backend mati dan token akun tidak memberi izin Cashflowy", async () => {
-    command.mockRejectedValue(Object.assign(new Error("Backend lokal tidak tersedia"), {
-      code: "functions/deadline-exceeded",
-    }));
+    command.mockRejectedValue(
+      Object.assign(new Error("Backend lokal tidak tersedia"), {
+        code: "functions/deadline-exceeded",
+      }),
+    );
     const getIdTokenResult = vi.fn().mockResolvedValue({
       claims: { privatestackApps: { mouthjournal: true } },
     });
-    authState = { user: { uid: "unapproved", getIdTokenResult }, ready: true, loading: false };
+    authState = {
+      user: { uid: "unapproved", getIdTokenResult },
+      ready: true,
+      loading: false,
+    };
     const { result } = renderFinance();
 
-    await waitFor(() => expect(result.current.error?.code).toBe("permission-denied"), {
-      timeout: 3500,
-    });
+    await waitFor(
+      () => expect(result.current.error?.code).toBe("permission-denied"),
+      {
+        timeout: 3500,
+      },
+    );
     expect(getIdTokenResult).toHaveBeenCalledOnce();
     expect(result.current.canWrite).toBe(false);
     expect(result.current.transactions).toEqual([]);
@@ -364,7 +427,9 @@ describe("isolasi data akun", () => {
       expect(result.current.error?.message).toContain("Sesi akun berubah"),
     );
     expect(
-      client.getQueriesData({ queryKey: ["finance", "old-owner", "transactions"] }),
+      client.getQueriesData({
+        queryKey: ["finance", "old-owner", "transactions"],
+      }),
     ).toEqual([[expect.any(Array), undefined]]);
     expect(result.current.transactions).toEqual([]);
     expect(result.current.canWrite).toBe(false);

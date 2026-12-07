@@ -8,7 +8,7 @@ import { LoginPage, SetupPage } from "./AuthPages";
 const auth = vi.hoisted(() => ({
   ready: false,
   signIn: vi.fn(),
-  signInWithProvider: vi.fn(),
+  signInWithGoogle: vi.fn(),
 }));
 vi.mock("@/hooks/useAuth", () => ({
   useAuth: () => ({ ...auth, user: null, loading: false }),
@@ -19,7 +19,7 @@ const finance = vi.hoisted(() => ({
   saveRecord: vi.fn(),
 }));
 vi.mock("@/hooks/useFinance", () => ({ useFinance: () => finance }));
-vi.mock("@/components/shared", () => ({
+vi.mock("@/components/layout/BrandHeader", () => ({
   BrandHeader: ({ action, className }) => (
     <header className={className}>
       <Link to="/" aria-label="Beranda Cashflowy">
@@ -35,8 +35,11 @@ vi.mock("@/constants/assets", () => ({
 
 function renderLogin() {
   return render(
-    <MemoryRouter>
-      <LoginPage />
+    <MemoryRouter initialEntries={["/login"]}>
+      <Routes>
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/" element={<h1>Dashboard Cashflowy</h1>} />
+      </Routes>
     </MemoryRouter>,
   );
 }
@@ -47,10 +50,31 @@ beforeEach(() => {
   finance.canWrite = false;
   finance.saveRecord.mockReset();
   auth.signIn.mockReset();
+  auth.signInWithGoogle.mockReset();
 });
 afterEach(cleanup);
 
 describe("LoginPage", () => {
+  it("keeps Google and shows an unavailable phone sign-in button with its badge", async () => {
+    auth.ready = true;
+    const user = userEvent.setup();
+    renderLogin();
+
+    expect(
+      screen.queryByRole("button", { name: "Apple" }),
+    ).not.toBeInTheDocument();
+    const phone = screen.getByRole("button", { name: "Nomor Telepon" });
+    expect(phone).toBeDisabled();
+    expect(phone).toHaveAccessibleDescription("Coming Soon");
+    expect(screen.getByText("Coming Soon")).toBeVisible();
+
+    await user.click(screen.getByRole("button", { name: "Google" }));
+    expect(auth.signInWithGoogle).toHaveBeenCalledOnce();
+    expect(
+      await screen.findByRole("heading", { name: "Dashboard Cashflowy" }),
+    ).toBeVisible();
+  });
+
   it("keeps browsing available while account actions are disabled without Firebase", async () => {
     const user = userEvent.setup();
     renderLogin();
