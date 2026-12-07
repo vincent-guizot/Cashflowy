@@ -1,0 +1,74 @@
+.cashflowy-calendar.rdp-root {
+  --rdp-accent-color: var(--calendar-accent);
+  --rdp-accent-background-color: var(--secondary);
+  --rdp-day-height: 40px;
+  --rdp-day-width: 38px;
+  --rdp-day_button-height: 36px;
+  --rdp-day_button-width: 36px;
+  --rdp-day_button-border-radius: 11px;
+  --rdp-selected-border: 1px solid var(--calendar-selected-border);
+  --rdp-today-color: var(--calendar-today);
+  --rdp-nav_button-height: 36px;
+  --rdp-nav_button-width: 30px;
+  --rdp-nav-height: 42px;
+  --rdp-outside-opacity: 0.35;
+  font-family: var(--font-sans);
+  font-size: 14px;
+}
+.cashflowy-calendar .rdp-selected .rdp-day_button {
+  background: var(--calendar-selected-background);
+  color: var(--calendar-selected-foreground);
+  font-weight: 800;
+}
+.cashflowy-calendar .rdp-today:not(.rdp-selected) .rdp-day_button {
+  background: var(--calendar-today-background);
+  font-weight: 800;
+}
+.cashflowy-calendar .rdp-day_button:hover:not(:disabled) {
+  background: var(--secondary);
+}
+.cashflowy-calendar .rdp-day_button {
+  font-size: 13px;
+  transition: background-color var(--motion-fast) ease;
+}
+.cashflowy-calendar .rdp-day_button:focus-visible {
+  outline: 2px solid var(--calendar-focus);
+  outline-offset: 1px;
+}
+.cashflowy-calendar .rdp-month_caption {
+  height: 42px;
+  font-size: 14px;
+  font-weight: 800;
+}
+.cashflowy-calendar .rdp-weekday {
+  padding: 10px 0;
+  color: var(--calendar-weekday);
+  font-size: 11px;
+  font-weight: 700;
+}
+.cashflowy-calendar .rdp-dropdowns {
+  gap: 6px;
+}
+.cashflowy-calendar .rdp-dropdown_root {
+  border-radius: 9px;
+  padding: 6px;
+  background: var(--calendar-dropdown);
+}
+.cashflowy-calendar .rdp-dropdown {
+  padding: 0;
+  border: 0;
+  font-size: 14px;
+}
+.cashflowy-calendar .rdp-chevron {
+  fill: var(--calendar-chevron);
+  width: 14px;
+  height: 14px;
+}
+.cashflowy-calendar .rdp-button_previous,
+.cashflowy-calendar .rdp-button_next {
+  border-radius: 9px;
+}
+.cashflowy-calendar .rdp-button_previous:hover,
+.cashflowy-calendar .rdp-button_next:hover {
+  background: var(--secondary);
+}
