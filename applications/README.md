@@ -38,18 +38,21 @@ menyimpan transaksi. [Konfigurasi Vercel](../documentations/firebase/README.md#v
 | `src/layouts/`              | MobileShell dan pembungkus navigasi                                            |
 | `src/pages/`                | Akun, onboarding, dashboard, transaksi, wallet, laporan, budget, goals, profil |
 | `src/components/ui/`        | Komponen shadcn/ui yang ditambahkan melalui CLI                                |
+| `src/app/`                  | App, provider aplikasi, konfigurasi createBrowserRouter, dan Redux store        |
+| `src/components/layout/`    | Brand, header, dan section halaman                                              |
+| `src/components/forms/`     | Field dan pemilih penyedia e-wallet                                             |
+| `src/components/finance/`   | Kartu statistik, ikon wallet/kategori, dan daftar transaksi                     |
 | `src/components/providers/` | Provider akun                                                                  |
-| `src/components/shared.jsx` | Header, empty state, pemilih bulan, dan daftar transaksi                       |
-| `src/routes/`               | Rute dan lazy loading halaman                                                  |
-| `src/store/`                | Redux Toolkit untuk state UI                                                   |
+| `src/contexts/`             | Context sesi akun yang digunakan provider dan hook                             |
 | `src/hooks/`                | Hook akun dan TanStack Query                                                   |
 | `src/services/`             | Operasi akun dan akses data                                                    |
 | `src/services/firestore/`   | Service transaksi, wallet, budget, goals, dan profil                           |
 | `src/firebase/`             | Inisialisasi SDK, pengaturan emulator, rules, dan indeks                        |
 | `src/firebase/functions/`   | Layanan tulis Node.js yang dipakai backend lokal, Vercel, dan callable Firebase  |
 | `src/helpers/`              | Format rupiah, tanggal, perhitungan dan filter                                 |
-| `src/constants/`            | Kategori, validasi Zod, dan pemetaan aset                                      |
-| `src/styles/`               | Tailwind v4, warna brand, dan responsive shell                                 |
+| `src/constants/`            | Kategori, daftar koleksi, penyedia e-wallet, dan pemetaan aset                   |
+| `src/schemas/`              | Validasi record dengan Zod                                                      |
+| `src/styles/`               | Tokens, base, layout responsif, kalender, dan animasi CSS                       |
 | `src/assets/`               | Aset WebP yang dioptimalkan dari desain asli                                   |
 | `tests/`                    | Pengujian rules menggunakan emulator                                           |
 
@@ -86,6 +89,9 @@ perintah ini membutuhkan Java 21+ dan mengunduh emulator resmi saat pertama kali
 `npm run test:backend` menjalankan unit backend. `npm run test:database`
 menjalankan Auth, Firestore, Functions, rules, dan pengujian transaksi nyata
 di project lokal `demo-cashflowy`, kemudian menghentikan emulator.
+
+`npm run format:check` memeriksa format dengan Prettier dan plugin Tailwind.
+`npm run format` menerapkan format ke berkas aplikasi yang tidak diabaikan.
 
 Halaman formulir menggunakan React Hook Form + Zod. Redux menyimpan state UI;
 TanStack Query menangani cache dan invalidasi data setelah perubahan berhasil.

@@ -6,10 +6,21 @@ React + Vite menggunakan JavaScript/JSX, React Router DOM, dan Tailwind CSS v4
 melalui plugin Vite. Komponen shadcn/ui berada di `components/ui/` dan dapat
 disesuaikan di repositori. Tema mengikuti oranye, biru, kuning, dan krem brand.
 
-`MobileShell.jsx` menyediakan status bar visual, konten yang dapat di-scroll,
-serta navigasi bawah. Pada desktop lebar shell dibatasi 430 px dengan shadow;
-pada viewport 520 px ke bawah, shell memenuhi layar. Halaman auth/onboarding
-memakai shell tanpa navigasi bawah. Motion menghormati preferensi reduced motion.
+`src/app/App.jsx` memasang provider Redux, TanStack Query, dan akun, lalu
+merender `RouterProvider`. `src/app/routes/` berisi konfigurasi rute bersama
+dan router dari `createBrowserRouter`; `src/app/store/` menyimpan preferensi UI.
+Auth context berada di `src/contexts/`, sedangkan `src/lib/utils.js` menyediakan
+helper penggabungan class CSS untuk komponen UI.
+
+`MobileShell.jsx` menyediakan konten yang dapat di-scroll dan navigasi bawah.
+Pada desktop lebar shell dibatasi 960 px; pada HP, tablet, dan layar pendek,
+shell memenuhi viewport. Halaman auth/onboarding memakai shell tanpa navigasi
+bawah. `src/styles/tokens.css` menyimpan variabel warna, ukuran, dan durasi;
+animasi CSS di `animations.css` menghormati preferensi reduced motion.
+
+Komponen dibagi menjadi `layout/`, `forms/`, `finance/`, `providers/`, dan `ui/`.
+`src/constants/` hanya memuat data konfigurasi; schema validasi record berada
+di `src/schemas/`, dan fungsi pengolahan data tetap berada di `src/helpers/`.
 
 ## Aliran data
 

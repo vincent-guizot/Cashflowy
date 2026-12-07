@@ -40,12 +40,13 @@ build Vercel dengan endpoint HTTPS Cashflowy.
 ## Stack dan tampilan
 
 React, React Router DOM, Redux Toolkit, TanStack Query, Tailwind CSS v4,
-shadcn/ui, React Hook Form, Zod, Motion, dan Firebase Auth/Firestore.
+shadcn/ui, React Hook Form, Zod, animasi CSS, dan Firebase Auth/Firestore.
 Grafik memakai Recharts; logo serta ilustrasi menggunakan materi di `designs/`.
 
-`MobileShell.jsx` membungkus halaman: berada di tengah desktop dengan shadow,
-sudut membulat, serta background krem. Pada layar ponsel shell memenuhi viewport
-dan navigasi bawah tetap berada di dalam shell.
+`MobileShell.jsx` membungkus halaman: pada desktop lebar, shell berada di tengah
+dengan lebar maksimal 960px, shadow, dan sudut membulat. Pada HP, tablet, dan
+layar pendek, shell memenuhi viewport. Konten dibatasi agar tetap nyaman dibaca,
+dan navigasi bawah tetap berada di dalam shell dengan jarak sesuai safe area.
 
 ## Dokumentasi
 
