@@ -25,21 +25,18 @@ import { z } from "zod";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { DatePicker } from "@/components/ui/date-picker";
+import { DatePicker, MonthPicker } from "@/components/ui/date-picker";
 import { Card, CardContent } from "@/components/ui/card";
-import { ContentSection } from "@/components/ContentSection";
-import {
-  BrandHeader,
-  CategoryIcon,
-  EmptyState,
-  Field,
-  MonthPicker,
-  PageHeader,
-  StatCard,
-  TransactionList,
-} from "@/components/shared";
+import { ContentSection } from "@/components/layout/ContentSection";
+import { BrandHeader } from "@/components/layout/BrandHeader";
+import { CategoryIcon } from "@/components/finance/CategoryIcon";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Field } from "@/components/forms/Field";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { StatCard } from "@/components/finance/StatCard";
+import { TransactionList } from "@/components/finance/TransactionList";
 import { ASSETS } from "@/constants/assets";
-import { CATEGORIES } from "@/constants/finance";
+import { CATEGORIES } from "@/constants/categories";
 import { formatMoney } from "@/helpers/format";
 import { budgetSpent, monthKey } from "@/helpers/finance";
 import {

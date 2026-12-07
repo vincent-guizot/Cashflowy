@@ -17,9 +17,13 @@ import {
 const finance = vi.hoisted(() => ({ current: {} }));
 vi.mock("@/hooks/useFinance", () => ({ useFinance: () => finance.current }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
-vi.mock("@/components/shared", () => ({
+vi.mock("@/components/layout/PageHeader", () => ({
   PageHeader: ({ title }) => <h1>{title}</h1>,
+}));
+vi.mock("@/components/ui/empty-state", () => ({
   EmptyState: ({ title }) => <p>{title}</p>,
+}));
+vi.mock("@/components/forms/Field", () => ({
   Field: ({ label, children, error }) => (
     <label>
       {label}
@@ -27,9 +31,16 @@ vi.mock("@/components/shared", () => ({
       {error && <span role="alert">{error}</span>}
     </label>
   ),
+}));
+vi.mock("@/components/ui/date-picker", async (importOriginal) => ({
+  ...(await importOriginal()),
   MonthPicker: () => null,
-  StatCard: () => null,
+}));
+vi.mock("@/components/finance/StatCard", () => ({ StatCard: () => null }));
+vi.mock("@/components/finance/CategoryIcon", () => ({
   CategoryIcon: () => null,
+}));
+vi.mock("@/components/finance/TransactionList", () => ({
   TransactionList: () => null,
 }));
 
