@@ -9,15 +9,12 @@ import {
   ChevronRight,
   Sparkles,
 } from "lucide-react";
-import { motion as Motion } from "motion/react";
-import {
-  BrandHeader,
-  PageHeader,
-  MonthPicker,
-  StatCard,
-  TransactionList,
-  EmptyState,
-} from "@/components/shared";
+import { BrandHeader } from "@/components/layout/BrandHeader";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { MonthPicker } from "@/components/ui/date-picker";
+import { StatCard } from "@/components/finance/StatCard";
+import { TransactionList } from "@/components/finance/TransactionList";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Button } from "@/components/ui/button";
 import { ASSETS } from "@/constants/assets";
 import { useFinance } from "@/hooks/useFinance";
@@ -28,7 +25,7 @@ import {
   getTotals,
   walletBalance,
 } from "@/helpers/finance";
-import { toggleBalance, setMonth } from "@/store";
+import { toggleBalance, setMonth } from "@/app/store";
 import { lazy } from "react";
 const CashFlowReportPage = lazy(() =>
   import("@/pages/reports/ReportPages").then((m) => ({
@@ -278,11 +275,7 @@ export function HomePage() {
         </div>
       </section>
       {!user && (
-        <Motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          className="relative flex items-center gap-3 overflow-hidden rounded-sm border border-orange-100 bg-[#fff0da] p-4"
-        >
+        <div className="fade-entry relative flex items-center gap-3 overflow-hidden rounded-sm border border-orange-100 bg-[#fff0da] p-4">
           <div className="min-w-0 flex-1">
             <p className="mb-1 flex items-center gap-1.5 text-[10px] font-extrabold tracking-widest text-orange-600 uppercase">
               <Sparkles className="size-3" />
@@ -305,7 +298,7 @@ export function HomePage() {
             alt=""
             className="h-24 w-24 object-contain mix-blend-multiply"
           />
-        </Motion.div>
+        </div>
       )}
       <section>
         <div className="mb-3 flex items-center justify-between">

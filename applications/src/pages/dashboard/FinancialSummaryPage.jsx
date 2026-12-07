@@ -1,13 +1,11 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ChevronRight, Sparkles } from "lucide-react";
-import {
-  CategoryIcon,
-  EmptyState,
-  MonthPicker,
-  PageHeader,
-  StatCard,
-} from "@/components/shared";
+import { CategoryIcon } from "@/components/finance/CategoryIcon";
+import { EmptyState } from "@/components/ui/empty-state";
+import { MonthPicker } from "@/components/ui/date-picker";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { StatCard } from "@/components/finance/StatCard";
 import { ASSETS } from "@/constants/assets";
 import { useFinance } from "@/hooks/useFinance";
 import { filterTransactions, getTotals, monthKey } from "@/helpers/finance";
@@ -18,12 +16,15 @@ export default function FinancialSummaryPage() {
   const [month, setMonth] = useState(monthKey());
   const rows = filterTransactions(transactions, { month });
   const totals = getTotals(rows);
-  const groups = categories.map((category) => ({
-    ...category,
-    amount: rows
-      .filter((row) => row.type === "expense" && row.categoryId === category.id)
-      .reduce((sum, row) => sum + row.amount, 0),
-  }))
+  const groups = categories
+    .map((category) => ({
+      ...category,
+      amount: rows
+        .filter(
+          (row) => row.type === "expense" && row.categoryId === category.id,
+        )
+        .reduce((sum, row) => sum + row.amount, 0),
+    }))
     .filter((category) => category.amount > 0)
     .sort((a, b) => b.amount - a.amount);
   let angle = 0;
