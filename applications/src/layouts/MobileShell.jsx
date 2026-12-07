@@ -78,7 +78,9 @@ export default function MobileShell() {
                   {error
                     ? error.message ||
                       "Data belum dapat dimuat. Periksa koneksi dan coba lagi."
-                    : "Mode baca. Perubahan belum bisa disimpan karena backend tidak dapat dihubungi."}
+                    : writeError.code === "firestore/direct-rules-pending"
+                      ? writeError.message
+                      : "Mode baca. Penyimpanan perubahan belum tersedia."}
                 </p>
                 {error && (
                   <Link to="/profile" className="mr-3 underline">
@@ -94,9 +96,7 @@ export default function MobileShell() {
                   >
                     {retrying
                       ? "Memuat ulang…"
-                      : error
-                        ? "Muat ulang data"
-                        : "Sambungkan kembali"}
+                      : "Muat ulang data"}
                   </button>
                 )}
               </div>

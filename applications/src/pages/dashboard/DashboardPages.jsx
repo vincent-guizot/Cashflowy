@@ -100,7 +100,7 @@ const features = [
   },
 ];
 export function HomePage() {
-  const { transactions, wallets, profile, canWrite } = useFinance();
+  const { transactions, wallets, profile } = useFinance();
   const { user } = useAuth();
   const dispatch = useDispatch();
   const { hideBalance, selectedMonth } = useSelector(
@@ -277,7 +277,7 @@ export function HomePage() {
           ))}
         </div>
       </section>
-      {!canWrite && (
+      {!user && (
         <Motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}

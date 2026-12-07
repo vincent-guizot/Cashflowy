@@ -267,7 +267,7 @@ export function TransactionFormPage() {
     transactions,
     wallets,
     isLoading,
-    canWrite,
+    canWriteTransactions: canWrite,
     canRead,
     firebaseReady,
     saveRecord,
@@ -559,7 +559,7 @@ export function TransactionDetailPage() {
     wallets,
     categories: storedCategories,
     isLoading,
-    canWrite,
+    canWriteTransactions: canWrite,
     removeRecord,
   } = useFinance();
   const [deleting, setDeleting] = useState(false);

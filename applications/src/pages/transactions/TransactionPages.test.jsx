@@ -22,7 +22,7 @@ const { finance } = vi.hoisted(() => ({
     profile: {},
     isLoading: false,
     error: null,
-    canWrite: false,
+    canWriteTransactions: false,
     firebaseReady: false,
     saveRecord: vi.fn(),
     removeRecord: vi.fn(),
@@ -31,7 +31,7 @@ const { finance } = vi.hoisted(() => ({
 vi.mock("@/hooks/useFinance", () => ({ useFinance: () => finance }));
 afterEach(() => {
   cleanup();
-  finance.canWrite = false;
+  finance.canWriteTransactions = false;
   finance.firebaseReady = false;
   finance.wallets = [];
   vi.clearAllMocks();
@@ -66,7 +66,7 @@ describe("transaction entry safeguards", () => {
   });
 
   it("requires an existing wallet even when the user can write", () => {
-    finance.canWrite = true;
+    finance.canWriteTransactions = true;
     finance.firebaseReady = true;
     render(
       <MemoryRouter initialEntries={["/transactions/new"]}>
@@ -145,7 +145,7 @@ describe("transaction entry safeguards", () => {
   });
 
   it("preserves the entered calendar date and time when saving an early-morning transaction", async () => {
-    finance.canWrite = true;
+    finance.canWriteTransactions = true;
     finance.firebaseReady = true;
     finance.wallets = [{ id: "cash", name: "Uang tunai" }];
     finance.saveRecord.mockResolvedValue("new-transaction");
