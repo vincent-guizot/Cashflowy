@@ -1,4 +1,4 @@
-import { CATEGORIES } from "@/constants/finance";
+import { CATEGORIES } from "@/constants/categories";
 
 export const REPORT_HEADERS = [
   "Tanggal",
