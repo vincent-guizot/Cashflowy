@@ -1,4 +1,5 @@
 import { generateKeyPairSync } from "node:crypto";
+import { execFileSync } from "node:child_process";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import endpoint from "../api/cashflowyCommand.js";
 
@@ -21,6 +22,19 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllEnvs());
 
 describe("Vercel command handler", () => {
+  it("loads Firebase Admin's key resolver when the runtime cannot require ESM", () => {
+    const script = `
+      const { createRequire } = require('node:module');
+      const requireFromAdmin = createRequire(require.resolve('firebase-admin/app'));
+      requireFromAdmin('jwks-rsa');
+    `;
+
+    expect(() => execFileSync(process.execPath, ["--no-experimental-require-module", "-e", script], {
+      cwd: process.cwd(),
+      stdio: "pipe",
+    })).not.toThrow();
+  });
+
   it.each([undefined, "{", '{"type":"service_account","project_id":"other"}'])(
     "returns a no-store 503 when server config is invalid (%s)",
     async (config) => {
