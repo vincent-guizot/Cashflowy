@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { PageHeader } from "@/components/shared";
+import { PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useFinance } from "@/hooks/useFinance";
@@ -176,7 +176,7 @@ export function CategoriesPage() {
               <div className="min-w-0 flex-1">
                 <h2 className="truncate text-sm font-bold">{category.name}</h2>
                 {category.description && (
-                  <p className="wrap-break-word text-sm text-muted-foreground">
+                  <p className="text-sm wrap-break-word text-muted-foreground">
                     {category.description}
                   </p>
                 )}
