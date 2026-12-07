@@ -1,8 +1,7 @@
 import { Link, Navigate, useParams } from "react-router-dom";
-import { motion as Motion, useReducedMotion } from "motion/react";
 import { ArrowRight, ChevronLeft, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { BrandHeader } from "@/components/shared";
+import { BrandHeader } from "@/components/layout/BrandHeader";
 import { ASSETS } from "@/constants/assets";
 
 const steps = [
@@ -30,18 +29,12 @@ const steps = [
 ];
 
 export function SplashPage() {
-  const reduceMotion = useReducedMotion();
   return (
     <section className="relative flex min-h-[740px] flex-col overflow-hidden px-5 pt-2 pb-9">
       <div className="absolute -top-16 -left-20 size-56 rounded-full bg-sky-100/80" />
       <div className="absolute -right-20 -bottom-28 size-80 rounded-full bg-orange-100" />
       <BrandHeader className="relative z-10 w-full" />
-      <Motion.div
-        initial={reduceMotion ? false : { opacity: 0, y: 15 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-        className="relative flex w-full flex-1 flex-col items-center justify-center text-center"
-      >
+      <div className="splash-entry relative flex w-full flex-1 flex-col items-center justify-center text-center">
         <p className="text-sm font-medium tracking-wide text-slate-500">
           Keuangan rapi, hidup lebih happy.
         </p>
@@ -72,7 +65,7 @@ export function SplashPage() {
           <ShieldCheck className="size-3.5" />
           Langkah pertama untuk keuangan lebih terarah
         </p>
-      </Motion.div>
+      </div>
     </section>
   );
 }
@@ -80,7 +73,6 @@ export function SplashPage() {
 export function OnboardingPage() {
   const { step = "1" } = useParams();
   const index = Number(step) - 1;
-  const reduceMotion = useReducedMotion();
   if (!Number.isInteger(index) || index < 0 || index >= steps.length)
     return <Navigate to="/onboarding/1" replace />;
   const item = steps[index];
@@ -96,12 +88,9 @@ export function OnboardingPage() {
           </Link>
         }
       />
-      <Motion.div
+      <div
         key={step}
-        initial={reduceMotion ? false : { opacity: 0, x: 18 }}
-        animate={{ opacity: 1, x: 0 }}
-        transition={{ duration: 0.3 }}
-        className="flex flex-1 flex-col items-center text-center"
+        className="onboarding-entry flex flex-1 flex-col items-center text-center"
       >
         <div className="relative mt-6 flex min-h-72 w-full items-center justify-center">
           <div
@@ -140,7 +129,7 @@ export function OnboardingPage() {
             </Link>
           ))}
         </nav>
-      </Motion.div>
+      </div>
       <Button className="relative h-12 w-full rounded-full font-bold" asChild>
         <Link to={index === 2 ? "/register" : `/onboarding/${index + 2}`}>
           {index === 2 ? "Mulai Sekarang" : "Selanjutnya"}
