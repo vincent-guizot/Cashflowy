@@ -45,9 +45,6 @@
   --control-height: 44px;
   --motion-fast: 150ms;
   --motion-normal: 200ms;
-  --motion-page: 180ms;
-  --motion-onboarding: 300ms;
-  --motion-splash: 500ms;
   --motion-easing: cubic-bezier(0.2, 0.8, 0.2, 1);
   --calendar-accent: #dc6d1c;
   --calendar-selected-border: #f7bd84;

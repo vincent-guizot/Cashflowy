@@ -16,7 +16,13 @@ helper penggabungan class CSS untuk komponen UI.
 Pada desktop lebar shell dibatasi 960 px; pada HP, tablet, dan layar pendek,
 shell memenuhi viewport. Halaman auth/onboarding memakai shell tanpa navigasi
 bawah. `src/styles/tokens.css` menyimpan variabel warna, ukuran, dan durasi;
-animasi CSS di `animations.css` menghormati preferensi reduced motion.
+`MotionProvider` menggunakan Framer Motion dengan `LazyMotion` dan preferensi
+reduced motion. `PageTransition` menampilkan setiap halaman dengan fade dan
+pergeseran 6 px selama 180 ms, tanpa menunda perpindahan halaman. Perubahan
+filter, query string, atau data pada halaman yang sama tidak mengulang transisi
+atau mereset formulir. Reduced motion menonaktifkan animasi masuk halaman.
+`animations.css` menangani popup dan respons tekan/hover yang ringan; gerak
+hover hanya berlaku pada pointer presisi dan dinonaktifkan untuk reduced motion.
 
 Komponen dibagi menjadi `layout/`, `forms/`, `finance/`, `providers/`, dan `ui/`.
 `src/constants/` hanya memuat data konfigurasi; schema validasi record berada

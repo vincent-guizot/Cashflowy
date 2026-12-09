@@ -200,7 +200,7 @@ export function HomePage() {
           <Link
             key={type}
             to={`/transactions/new?type=${type}`}
-            className={`flex min-h-12 items-center justify-center gap-1.5 rounded-sm border border-stone-100 bg-white px-1.5 py-3 shadow-xs transition hover:-translate-y-0.5 ${hover}`}
+            className={`interaction-press flex min-h-12 items-center justify-center gap-1.5 rounded-sm border border-stone-100 bg-white px-1.5 py-3 shadow-xs transition-colors ${hover}`}
           >
             <span
               className={`flex size-6 shrink-0 items-center justify-center rounded-sm ${color}`}
@@ -255,16 +255,16 @@ export function HomePage() {
             <Link
               key={to}
               to={to}
-              className="group flex min-w-0 flex-col items-center gap-2 rounded-sm outline-offset-4"
+              className="interaction-press group flex min-w-0 flex-col items-center gap-2 rounded-sm outline-offset-4"
             >
               <span
-                className={`relative flex h-14 w-full items-center justify-center rounded-sm bg-linear-to-br ${color} shadow-[0_3px_8px_-5px_#80552650] transition duration-200 group-hover:-translate-y-1 group-hover:shadow-md group-focus-visible:-translate-y-1 min-[380px]:h-16`}
+                className={`shortcut-art relative flex h-14 w-full items-center justify-center rounded-sm bg-linear-to-br ${color} shadow-[0_3px_8px_-5px_#80552650] group-focus-visible:shadow-md min-[380px]:h-16`}
               >
                 <img
                   src={image}
                   alt=""
                   loading="lazy"
-                  className="relative h-12 w-full object-contain p-0.5 drop-shadow-[0_3px_2px_#72543424] transition-transform duration-200 group-hover:scale-110 group-focus-visible:scale-110 min-[380px]:h-14"
+                  className="relative h-12 w-full object-contain p-0.5 drop-shadow-[0_3px_2px_#72543424] min-[380px]:h-14"
                 />
               </span>
               <span className="flex min-h-7 items-start justify-center text-center text-[11px] leading-tight font-extrabold text-slate-600 group-hover:text-orange-700 group-focus-visible:text-orange-700">
@@ -275,7 +275,7 @@ export function HomePage() {
         </div>
       </section>
       {!user && (
-        <div className="fade-entry relative flex items-center gap-3 overflow-hidden rounded-sm border border-orange-100 bg-[#fff0da] p-4">
+        <div className="relative flex items-center gap-3 overflow-hidden rounded-sm border border-orange-100 bg-[#fff0da] p-4">
           <div className="min-w-0 flex-1">
             <p className="mb-1 flex items-center gap-1.5 text-[10px] font-extrabold tracking-widest text-orange-600 uppercase">
               <Sparkles className="size-3" />

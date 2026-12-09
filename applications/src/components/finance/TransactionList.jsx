@@ -29,7 +29,7 @@ export function TransactionList({
         <Link
           key={item.id}
           to={`/transactions/${item.id}`}
-          className="flex items-center gap-3 border-b border-stone-100 px-3.5 py-3.5 last:border-0 hover:bg-orange-50/40"
+          className="flex items-center gap-3 border-b border-stone-100 px-3.5 py-3.5 transition-colors duration-150 last:border-0 hover:bg-orange-50/40 focus-visible:bg-orange-50/40 active:bg-orange-100/60"
         >
           <CategoryIcon categoryId={item.categoryId} category={item.category} />
           <div className="min-w-0 flex-1">
