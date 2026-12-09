@@ -16,6 +16,8 @@ export default defineConfig({
           if (id.includes("@firebase/firestore")) return "firebase-firestore";
           if (id.includes("@firebase/auth")) return "firebase-auth";
           if (id.includes("recharts") || id.includes("/d3-")) return "charts";
+          if (id.includes("framer-motion") || id.includes("/motion-"))
+            return "motion";
         },
       },
     },
