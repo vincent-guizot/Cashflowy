@@ -34,7 +34,7 @@ export function SplashPage() {
       <div className="absolute -top-16 -left-20 size-56 rounded-full bg-sky-100/80" />
       <div className="absolute -right-20 -bottom-28 size-80 rounded-full bg-orange-100" />
       <BrandHeader className="relative z-10 w-full" />
-      <div className="splash-entry relative flex w-full flex-1 flex-col items-center justify-center text-center">
+      <div className="relative flex w-full flex-1 flex-col items-center justify-center text-center">
         <p className="text-sm font-medium tracking-wide text-slate-500">
           Keuangan rapi, hidup lebih happy.
         </p>
@@ -88,10 +88,7 @@ export function OnboardingPage() {
           </Link>
         }
       />
-      <div
-        key={step}
-        className="onboarding-entry flex flex-1 flex-col items-center text-center"
-      >
+      <div key={step} className="flex flex-1 flex-col items-center text-center">
         <div className="relative mt-6 flex min-h-72 w-full items-center justify-center">
           <div
             className={`absolute size-64 rounded-full ${item.accent === "blue" ? "bg-sky-100/60" : item.accent === "orange" ? "bg-orange-100/70" : "bg-amber-100/70"}`}
